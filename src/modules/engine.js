@@ -166,7 +166,7 @@ export class GameEngine {
 
     this.wildlife = this._spawnWildlife(this.level);
     this.trailIndex = 0;
-    this.totalTrails = Math.min(3, (this.level.destinations || []).length || 1);
+    this.totalTrails = (this.level.trails || []).length || Math.min(3, (this.level.destinations || []).length || 1);
     this.trailPrints = this._buildSequentialTrail(this.level, this.trailIndex);
     this.nextPrintIndex = 0;
     this.earlyPrintCooldown = 0;
@@ -765,7 +765,38 @@ export class GameEngine {
   }
 
   _buildSequentialTrail(level, trailIdx = 0) {
+    const trailData = level.trails?.[trailIdx];
     const destinations = level.destinations || [{ type: 'water_hole', label: 'Water Hole', x: 460, y: 200 }];
+
+    if (trailData && Array.isArray(trailData.prints) && trailData.prints.length > 0) {
+      const dest = destinations.find((d) => d.type === trailData.destination) || destinations[0];
+      const speciesId = trailData.animal || 'fox';
+      const printType = SPECIES_CATALOG[speciesId]?.printType || 'fox';
+      this.currentTrailSpec = {
+        speciesId,
+        destinationType: dest.type,
+        destinationLabel: dest.label,
+      };
+
+      return trailData.prints.map((pt, idx) => {
+        const nextPt = trailData.prints[idx + 1] || dest;
+        const prevPt = trailData.prints[idx - 1];
+        const angle = nextPt
+          ? Math.atan2(nextPt.y - pt.y, nextPt.x - pt.x)
+          : prevPt
+            ? Math.atan2(pt.y - prevPt.y, pt.x - prevPt.x)
+            : 0;
+        return {
+          index: idx,
+          x: pt.x,
+          y: pt.y,
+          angle,
+          printType,
+          collected: false,
+        };
+      });
+    }
+
     const dest = destinations[(trailIdx + this.levelIndex) % destinations.length];
     const startOrigin = trailIdx === 0 || !this.player ? level.playerSpawn : { x: this.player.x, y: this.player.y };
 
@@ -797,7 +828,6 @@ export class GameEngine {
       let px = startOrigin.x + ux * dist - uy * sway;
       let py = startOrigin.y + uy * dist + ux * sway;
 
-      // Nudge clear of any obstacle so every print is walkable
       for (const obs of level.obstacles || []) {
         const odx = px - obs.x;
         const ody = py - obs.y;

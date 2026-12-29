@@ -28,6 +28,41 @@ export const LEVELS = [
       { type: 'feeding_ground', label: 'Feeding Ground', x: 490, y: 485, r: 44 },
       { type: 'nest', label: 'Nest', x: 815, y: 455, r: 34 },
     ],
+    trails: [
+      {
+        animal: 'fox',
+        destination: 'water_hole',
+        prints: [
+          { x: 118, y: 245 },
+          { x: 142, y: 205 },
+          { x: 168, y: 168 },
+          { x: 195, y: 142 },
+          { x: 215, y: 122 },
+        ],
+      },
+      {
+        animal: 'deer',
+        destination: 'den',
+        prints: [
+          { x: 315, y: 125 },
+          { x: 410, y: 120 },
+          { x: 505, y: 145 },
+          { x: 605, y: 115 },
+          { x: 715, y: 120 },
+        ],
+      },
+      {
+        animal: 'bear',
+        destination: 'feeding_ground',
+        prints: [
+          { x: 745, y: 175 },
+          { x: 700, y: 255 },
+          { x: 650, y: 335 },
+          { x: 590, y: 410 },
+          { x: 530, y: 460 },
+        ],
+      },
+    ],
     obstacles: [
       { type: 'tree', x: 195, y: 215, r: 28 },
       { type: 'tree', x: 330, y: 390, r: 30 },
@@ -73,6 +108,41 @@ export const LEVELS = [
       { type: 'feeding_ground', label: 'Feeding Ground', x: 475, y: 475, r: 44 },
       { type: 'nest', label: 'Nest', x: 820, y: 460, r: 34 },
     ],
+    trails: [
+      {
+        animal: 'deer',
+        destination: 'water_hole',
+        prints: [
+          { x: 115, y: 420 },
+          { x: 140, y: 345 },
+          { x: 162, y: 265 },
+          { x: 185, y: 195 },
+          { x: 205, y: 145 },
+        ],
+      },
+      {
+        animal: 'bear',
+        destination: 'den',
+        prints: [
+          { x: 295, y: 115 },
+          { x: 405, y: 110 },
+          { x: 515, y: 95 },
+          { x: 635, y: 110 },
+          { x: 735, y: 115 },
+        ],
+      },
+      {
+        animal: 'fox',
+        destination: 'nest',
+        prints: [
+          { x: 790, y: 175 },
+          { x: 775, y: 245 },
+          { x: 800, y: 315 },
+          { x: 808, y: 385 },
+          { x: 816, y: 430 },
+        ],
+      },
+    ],
     obstacles: [
       { type: 'tree', x: 285, y: 220, r: 30 },
       { type: 'tree', x: 525, y: 150, r: 32 },
@@ -116,6 +186,41 @@ export const LEVELS = [
       { type: 'den', label: 'Den', x: 790, y: 115, r: 38 },
       { type: 'feeding_ground', label: 'Feeding Ground', x: 510, y: 475, r: 44 },
       { type: 'nest', label: 'Nest', x: 820, y: 460, r: 34 },
+    ],
+    trails: [
+      {
+        animal: 'bear',
+        destination: 'water_hole',
+        prints: [
+          { x: 110, y: 170 },
+          { x: 130, y: 245 },
+          { x: 185, y: 300 },
+          { x: 190, y: 375 },
+          { x: 210, y: 430 },
+        ],
+      },
+      {
+        animal: 'fox',
+        destination: 'feeding_ground',
+        prints: [
+          { x: 280, y: 468 },
+          { x: 345, y: 470 },
+          { x: 405, y: 472 },
+          { x: 455, y: 474 },
+          { x: 485, y: 475 },
+        ],
+      },
+      {
+        animal: 'deer',
+        destination: 'nest',
+        prints: [
+          { x: 575, y: 472 },
+          { x: 640, y: 468 },
+          { x: 700, y: 465 },
+          { x: 755, y: 462 },
+          { x: 795, y: 460 },
+        ],
+      },
     ],
     obstacles: [
       { type: 'tree', x: 235, y: 225, r: 28 },
@@ -163,6 +268,41 @@ export const LEVELS = [
       { type: 'feeding_ground', label: 'Feeding Ground', x: 495, y: 475, r: 44 },
       { type: 'nest', label: 'Nest', x: 820, y: 460, r: 34 },
     ],
+    trails: [
+      {
+        animal: 'fox',
+        destination: 'water_hole',
+        prints: [
+          { x: 115, y: 245 },
+          { x: 145, y: 205 },
+          { x: 170, y: 170 },
+          { x: 192, y: 142 },
+          { x: 210, y: 124 },
+        ],
+      },
+      {
+        animal: 'deer',
+        destination: 'den',
+        prints: [
+          { x: 300, y: 110 },
+          { x: 400, y: 112 },
+          { x: 505, y: 110 },
+          { x: 630, y: 112 },
+          { x: 745, y: 114 },
+        ],
+      },
+      {
+        animal: 'bear',
+        destination: 'nest',
+        prints: [
+          { x: 805, y: 175 },
+          { x: 808, y: 245 },
+          { x: 812, y: 315 },
+          { x: 815, y: 380 },
+          { x: 818, y: 430 },
+        ],
+      },
+    ],
     obstacles: [
       { type: 'rock', x: 215, y: 225, r: 28 },
       { type: 'rock', x: 445, y: 170, r: 28 },
@@ -205,6 +345,41 @@ export const LEVELS = [
       { type: 'feeding_ground', label: 'Feeding Ground', x: 485, y: 475, r: 44 },
       { type: 'nest', label: 'Nest', x: 820, y: 465, r: 34 },
     ],
+    trails: [
+      {
+        animal: 'bear',
+        destination: 'water_hole',
+        prints: [
+          { x: 115, y: 405 },
+          { x: 135, y: 335 },
+          { x: 155, y: 265 },
+          { x: 178, y: 195 },
+          { x: 198, y: 145 },
+        ],
+      },
+      {
+        animal: 'fox',
+        destination: 'den',
+        prints: [
+          { x: 285, y: 115 },
+          { x: 415, y: 112 },
+          { x: 585, y: 112 },
+          { x: 685, y: 114 },
+          { x: 755, y: 115 },
+        ],
+      },
+      {
+        animal: 'deer',
+        destination: 'nest',
+        prints: [
+          { x: 800, y: 175 },
+          { x: 805, y: 245 },
+          { x: 810, y: 315 },
+          { x: 815, y: 385 },
+          { x: 818, y: 435 },
+        ],
+      },
+    ],
     obstacles: [
       { type: 'rock', x: 265, y: 220, r: 28 },
       { type: 'rock', x: 460, y: 310, r: 28 },
@@ -230,11 +405,12 @@ export const LEVELS = [
   },
 ];
 
-export function validateLevelLayout(level, bounds = { width: 960, height: 580 }) {
+export function validateLevelLayout(level, bounds = { width: 960, height: 580 }, rangerSpeed = 148) {
   const errors = [];
   const dests = level.destinations || [];
   const spawn = level.playerSpawn;
   const spawnR = spawn.r || 28;
+  const obstacles = level.obstacles || [];
 
   for (let i = 0; i < dests.length; i++) {
     const d = dests[i];
@@ -253,5 +429,90 @@ export function validateLevelLayout(level, bounds = { width: 960, height: 580 })
       }
     }
   }
+
+  // Grid BFS reachability check (16px cells, 14px ranger radius)
+  const cellSize = 16;
+  const cols = Math.floor(bounds.width / cellSize);
+  const rows = Math.floor(bounds.height / cellSize);
+  const isBlocked = (col, row) => {
+    if (col < 1 || col >= cols - 1 || row < 1 || row >= rows - 1) return true;
+    const cx = col * cellSize + cellSize * 0.5;
+    const cy = row * cellSize + cellSize * 0.5;
+    return obstacles.some((o) => Math.hypot(cx - o.x, cy - o.y) < o.r + 12);
+  };
+
+  const visited = new Uint8Array(cols * rows);
+  const startCol = Math.max(1, Math.min(cols - 2, Math.floor(spawn.x / cellSize)));
+  const startRow = Math.max(1, Math.min(rows - 2, Math.floor(spawn.y / cellSize)));
+  const queue = [[startCol, startRow]];
+  visited[startRow * cols + startCol] = 1;
+
+  for (let head = 0; head < queue.length; head++) {
+    const [c, r] = queue[head];
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    for (const [dc, dr] of dirs) {
+      const nc = c + dc;
+      const nr = r + dr;
+      if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
+      const idx = nr * cols + nc;
+      if (visited[idx] || isBlocked(nc, nr)) continue;
+      visited[idx] = 1;
+      queue.push([nc, nr]);
+    }
+  }
+
+  const trails = level.trails || [];
+  if (trails.length === 0) {
+    errors.push(`${level.id}: missing trails data`);
+  }
+
+  let totalPathDist = 0;
+  let prevPt = { x: spawn.x, y: spawn.y };
+
+  trails.forEach((trail, tIdx) => {
+    if (!dests.some((d) => d.type === trail.destination)) {
+      errors.push(`${level.id}: trail ${tIdx + 1} references unknown destination "${trail.destination}"`);
+    }
+    if (!trail.prints || trail.prints.length === 0) {
+      errors.push(`${level.id}: trail ${tIdx + 1} has no prints`);
+      return;
+    }
+
+    trail.prints.forEach((p, pIdx) => {
+      if (p.x < 24 || p.x > bounds.width - 24 || p.y < 24 || p.y > bounds.height - 24) {
+        errors.push(`${level.id}: trail ${tIdx + 1} print #${pIdx + 1} is out of bounds`);
+      }
+      for (const obs of obstacles) {
+        if (Math.hypot(p.x - obs.x, p.y - obs.y) < obs.r + 16) {
+          errors.push(`${level.id}: trail ${tIdx + 1} print #${pIdx + 1} overlaps obstacle (${obs.type})`);
+        }
+      }
+      const pc = Math.max(1, Math.min(cols - 2, Math.floor(p.x / cellSize)));
+      const pr = Math.max(1, Math.min(rows - 2, Math.floor(p.y / cellSize)));
+      if (!visited[pr * cols + pc]) {
+        errors.push(`${level.id}: trail ${tIdx + 1} print #${pIdx + 1} is unreachable from start`);
+      }
+      totalPathDist += Math.hypot(p.x - prevPt.x, p.y - prevPt.y);
+      prevPt = p;
+    });
+  });
+
+  // Time limit feasibility: walking time at base speed + 12s buffer per trail
+  const estimatedSeconds = totalPathDist / rangerSpeed + trails.length * 12;
+  if (estimatedSeconds > level.timeLimit) {
+    errors.push(
+      `${level.id}: estimated completion ${estimatedSeconds.toFixed(1)}s exceeds timeLimit ${level.timeLimit}s`
+    );
+  }
+
   return errors;
+}
+
+export function validateAllLevels() {
+  return LEVELS.flatMap((lvl) => validateLevelLayout(lvl));
 }
