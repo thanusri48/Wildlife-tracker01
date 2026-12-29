@@ -9,51 +9,64 @@
 <body>
   <div id="app" class="app-shell">
     <header class="top-bar">
-      <div class="brand">
-        <span class="brand-badge" aria-hidden="true">WT</span>
-        <div>
-          <h1>Wildlife Tracker</h1>
-          <p id="biome-label" class="subtitle">Whispering Pines</p>
+      <div class="top-bar-main">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">WT</span>
+          <div>
+            <h1>Wildlife Tracker</h1>
+            <p id="biome-label" class="subtitle">Whispering Pines</p>
+          </div>
+        </div>
+
+        <div class="hud-stats" aria-live="polite">
+          <div class="stat-pill">
+            <span class="stat-label">Level</span>
+            <strong id="hud-level">1 / 5</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Trail</span>
+            <strong id="hud-trail">1 / 3 (0/6)</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Hearts</span>
+            <strong id="hud-hearts" class="hearts-display">♥♥♥</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Score</span>
+            <strong id="hud-score">0</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Time</span>
+            <strong id="hud-time">00:00</strong>
+          </div>
+          <div class="stat-pill bar-pill">
+            <span class="stat-label">Stamina</span>
+            <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <div id="hud-stamina" class="meter-fill stamina"></div>
+            </div>
+          </div>
+          <div class="stat-pill bar-pill">
+            <span class="stat-label">Health</span>
+            <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <div id="hud-health" class="meter-fill health"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button id="btn-home" class="icon-btn" type="button" title="Return Home">Home</button>
+          <button id="btn-level-select" class="icon-btn" type="button" title="Select Level">Level</button>
+          <button id="btn-guide" class="icon-btn" type="button" title="Toggle Field Guide (G)">Guide</button>
+          <button id="btn-settings" class="icon-btn" type="button" title="Settings">Settings</button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)">Mute: Off</button>
+          <button id="btn-pause" class="icon-btn" type="button" title="Pause (Esc)">Pause</button>
+          <button id="btn-restart" class="icon-btn" type="button" title="Restart Level">Restart</button>
         </div>
       </div>
 
-      <div class="hud-stats" aria-live="polite">
-        <div class="stat-pill">
-          <span class="stat-label">Tracked</span>
-          <strong id="hud-tracked">0 / 0</strong>
-        </div>
-        <div class="stat-pill">
-          <span class="stat-label">Trail</span>
-          <strong id="hud-trail">0 / 0</strong>
-        </div>
-        <div class="stat-pill">
-          <span class="stat-label">Score</span>
-          <strong id="hud-score">0</strong>
-        </div>
-        <div class="stat-pill">
-          <span class="stat-label">Time</span>
-          <strong id="hud-time">00:00</strong>
-        </div>
-        <div class="stat-pill bar-pill">
-          <span class="stat-label">Stamina</span>
-          <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-            <div id="hud-stamina" class="meter-fill stamina"></div>
-          </div>
-        </div>
-        <div class="stat-pill bar-pill">
-          <span class="stat-label">Health</span>
-          <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-            <div id="hud-health" class="meter-fill health"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="top-actions">
-        <button id="btn-guide" class="icon-btn" type="button" title="Toggle Field Guide (G)">Guide (G)</button>
-        <button id="btn-theme" class="icon-btn" type="button" title="Switch Visual Theme">Theme</button>
-        <button id="btn-journal" class="icon-btn" type="button" title="Field Journal (J)">Journal</button>
-        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)">Sound: On</button>
-        <button id="btn-pause" class="icon-btn" type="button" title="Pause (Esc)">Pause</button>
+      <div class="objective-bar" aria-live="polite">
+        <span class="objective-tag">Objective</span>
+        <p id="hud-objective" class="objective-text">Select an expedition to begin tracking wildlife.</p>
       </div>
     </header>
 
@@ -146,6 +159,72 @@
           <div class="panel-actions">
             <button id="btn-lose-retry" class="primary-btn" type="button">Retry Level</button>
             <button id="btn-lose-home" class="ghost-btn" type="button">Home</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Identification Overlay -->
+      <section id="overlay-identify" class="overlay" aria-modal="true" role="dialog">
+        <div class="panel identify-panel">
+          <p class="eyebrow">Trail End — Timer Paused</p>
+          <h2>Identify the Wildlife &amp; Destination</h2>
+          <p class="lead">Use the footprint shape and trail direction to identify what made these tracks.</p>
+
+          <div class="id-section">
+            <h4>1. Which animal made this trail?</h4>
+            <div id="id-animal-options" class="id-options"></div>
+          </div>
+
+          <div class="id-section">
+            <h4>2. Where was it heading?</h4>
+            <div id="id-dest-options" class="id-options"></div>
+          </div>
+
+          <p id="id-feedback" class="id-feedback" aria-live="polite"></p>
+
+          <div class="panel-actions">
+            <button id="btn-submit-id" class="primary-btn" type="button">Submit Identification</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Picker Overlay -->
+      <section id="overlay-levels" class="overlay" aria-modal="true" role="dialog">
+        <div class="panel menu-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Expeditions</p>
+              <h2>Select Level (1–5)</h2>
+            </div>
+            <button id="btn-close-levels" class="icon-btn" type="button">Close</button>
+          </div>
+          <div id="modal-level-cards" class="level-cards"></div>
+        </div>
+      </section>
+
+      <!-- Settings Overlay -->
+      <section id="overlay-settings" class="overlay" aria-modal="true" role="dialog">
+        <div class="panel compact-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Preferences</p>
+              <h2>Settings</h2>
+            </div>
+            <button id="btn-close-settings" class="icon-btn" type="button">Close</button>
+          </div>
+          <div class="settings-list">
+            <div class="settings-row">
+              <span>Visual Theme</span>
+              <button id="btn-theme" class="secondary-btn" type="button">Theme: Natural</button>
+            </div>
+            <div class="settings-row">
+              <span>Sound Effects</span>
+              <button id="btn-settings-mute" class="secondary-btn" type="button">Sound: On</button>
+            </div>
+            <div class="settings-row">
+              <span>Field Journal</span>
+              <button id="btn-journal" class="secondary-btn" type="button">Open Journal (J)</button>
+            </div>
           </div>
         </div>
       </section>

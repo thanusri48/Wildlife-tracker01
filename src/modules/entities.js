@@ -131,6 +131,8 @@ export class Player {
     this.stealthSpeed = 88;
     this.stamina = 100;
     this.health = 100;
+    this.hearts = 3;
+    this.maxHearts = 3;
     this.sprinting = false;
     this.stealth = false;
     this.inGrass = false;

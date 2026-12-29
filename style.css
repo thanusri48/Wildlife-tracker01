@@ -177,15 +177,68 @@ body {
 
 .top-bar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 8px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 8px 14px;
   box-shadow: var(--shadow);
+}
+
+.top-bar-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   flex-wrap: wrap;
+}
+
+.objective-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.objective-tag {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #08130c;
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.objective-text {
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--text);
+  white-space: normal;
+  word-break: break-word;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
 }
 
 .brand {
@@ -243,6 +296,55 @@ body {
   gap: 8px;
 }
 
+.hearts-display {
+  color: #ff6b6b;
+  letter-spacing: 2px;
+}
+
+.identify-panel {
+  width: min(560px, 100%);
+}
+
+.id-section {
+  margin-bottom: 14px;
+}
+
+.id-section h4 {
+  font-size: 0.88rem;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.id-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.id-choice {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.id-choice.selected {
+  border-color: var(--accent);
+  background: rgba(82, 196, 122, 0.18);
+  box-shadow: 0 0 0 2px rgba(82, 196, 122, 0.25);
+}
+
+.id-feedback {
+  min-height: 22px;
+  font-size: 0.84rem;
+  color: #ff8f8f;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
 .meter {
   width: 70px;
   height: 8px;
@@ -276,6 +378,8 @@ button {
   cursor: pointer;
   border: none;
   color: var(--text);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
 }
 

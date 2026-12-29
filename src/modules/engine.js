@@ -1,5 +1,5 @@
 import { LEVELS } from './levels.js';
-import { Player, WildlifeEntity, drawFootprint } from './entities.js';
+import { Player, WildlifeEntity, SPECIES_CATALOG, drawFootprint } from './entities.js';
 import { HazardManager } from './hazards.js';
 
 const LOGICAL_WIDTH = 960;
@@ -31,6 +31,9 @@ export class GameEngine {
     this.wildlife = [];
     this.tracks = [];
     this.trailPrints = [];
+    this.trailIndex = 0;
+    this.totalTrails = 3;
+    this.currentTrailSpec = null;
     this.nextPrintIndex = 0;
     this.earlyPrintCooldown = 0;
     this.trailHintTimer = 0;
@@ -162,7 +165,9 @@ export class GameEngine {
     this.input.clearFrame();
 
     this.wildlife = this._spawnWildlife(this.level);
-    this.trailPrints = this._buildSequentialTrail(this.level);
+    this.trailIndex = 0;
+    this.totalTrails = Math.min(3, (this.level.destinations || []).length || 1);
+    this.trailPrints = this._buildSequentialTrail(this.level, this.trailIndex);
     this.nextPrintIndex = 0;
     this.earlyPrintCooldown = 0;
     this.trailHintTimer = 0;
@@ -190,6 +195,7 @@ export class GameEngine {
     this.accumulator = 0;
     this.ui.refreshMenu();
     this.ui.showStateOverlay('home');
+    this._syncHud();
   }
 
   pauseGame(toastMessage = null) {
@@ -197,6 +203,7 @@ export class GameEngine {
     this.state = 'paused';
     this.accumulator = 0;
     this.ui.showStateOverlay('paused');
+    this._syncHud();
     if (toastMessage) {
       this.ui.showToast(toastMessage);
     }
@@ -209,6 +216,7 @@ export class GameEngine {
     this.accumulator = 0;
     this.state = 'playing';
     this.ui.showStateOverlay('playing');
+    this._syncHud();
   }
 
   togglePause() {
@@ -219,17 +227,23 @@ export class GameEngine {
     }
   }
 
-  setJournalPause(isOpen) {
+  setModalPause(isOpen) {
     if (isOpen && this.state === 'playing') {
       this.pausedByJournal = true;
       this.state = 'paused';
       this.accumulator = 0;
+      this._syncHud();
     } else if (!isOpen && this.pausedByJournal && this.state === 'paused') {
       this.pausedByJournal = false;
       this.lastFrameAt = performance.now();
       this.accumulator = 0;
       this.state = 'playing';
+      this._syncHud();
     }
+  }
+
+  setJournalPause(isOpen) {
+    this.setModalPause(isOpen);
   }
 
   _spawnWildlife(level) {
@@ -335,11 +349,11 @@ export class GameEngine {
 
     this._syncHud();
 
-    // State transitions for levelComplete, win, lose
-    if (this.trackedCount >= this.level.targetCount) {
-      this._handleVictory();
-    } else if (this.player.health <= 0) {
+    // Win / Loss checks
+    if (this.player.health <= 0) {
       this._handleLose('health');
+    } else if (this.player.hearts <= 0) {
+      this._handleLose('hearts');
     } else if (this.timeLeft <= 0) {
       this._handleLose('time');
     }
@@ -416,17 +430,47 @@ export class GameEngine {
     });
   }
 
+  _getObjectiveText() {
+    if (this.state === 'home') {
+      return 'Choose an expedition (Levels 1–5) and press Start Expedition to begin.';
+    }
+    if (this.state === 'paused') {
+      return 'Expedition paused. Resume when ready to continue tracking.';
+    }
+    if (this.state === 'identifying') {
+      return `Trail ${this.trailIndex + 1} of ${this.totalTrails} complete! Identify the animal and its destination.`;
+    }
+    if (this.state === 'levelComplete') {
+      return `${this.level.name} complete! Continue to the next reserve.`;
+    }
+    if (this.state === 'win') {
+      return 'All 5 reserves surveyed! You mastered Wildlife Tracker.';
+    }
+    if (this.state === 'lose') {
+      return 'Expedition ended. Retry the level or return Home.';
+    }
+    if (this.nextPrintIndex === 0) {
+      return `Trail ${this.trailIndex + 1} of ${this.totalTrails}: Walk onto the glowing START print to begin.`;
+    }
+    return `Trail ${this.trailIndex + 1} of ${this.totalTrails}: Follow print #${this.nextPrintIndex + 1} of ${this.trailPrints.length} in order.`;
+  }
+
   _syncHud() {
     this.ui.updateHud({
       biomeName: this.level.name,
       biomeDesc: this.level.description,
       destinations: this.level.destinations || [],
-      tracked: this.trackedCount,
-      targetCount: this.level.targetCount,
+      levelNumber: this.levelIndex + 1,
+      totalLevels: LEVELS.length,
+      trailNumber: this.trailIndex + 1,
+      totalTrails: this.totalTrails,
       trailDone: this.nextPrintIndex,
       trailTotal: this.trailPrints.length,
+      hearts: this.player ? this.player.hearts : 3,
+      maxHearts: this.player ? this.player.maxHearts : 3,
       score: this.score,
       timeLeft: this.timeLeft,
+      objectiveText: this._getObjectiveText(),
       stamina: this.player ? this.player.stamina : 100,
       health: this.player ? this.player.health : 100,
     });
@@ -720,29 +764,38 @@ export class GameEngine {
     ctx.fillText(text, x, y);
   }
 
-  _buildSequentialTrail(level) {
-    const dest = (level.destinations && level.destinations[0]) || { x: 460, y: 200 };
-    const spawn = level.playerSpawn;
-    const dx = dest.x - spawn.x;
-    const dy = dest.y - spawn.y;
+  _buildSequentialTrail(level, trailIdx = 0) {
+    const destinations = level.destinations || [{ type: 'water_hole', label: 'Water Hole', x: 460, y: 200 }];
+    const dest = destinations[(trailIdx + this.levelIndex) % destinations.length];
+    const startOrigin = trailIdx === 0 || !this.player ? level.playerSpawn : { x: this.player.x, y: this.player.y };
+
+    const dx = dest.x - startOrigin.x;
+    const dy = dest.y - startOrigin.y;
     const totalDist = Math.max(1, Math.hypot(dx, dy));
     const ux = dx / totalDist;
     const uy = dy / totalDist;
     const angle = Math.atan2(dy, dx);
 
-    const printTypes = ['fox', 'deer', 'bear'];
-    const printType = printTypes[this.levelIndex % printTypes.length];
+    const speciesOrder = ['fox', 'deer', 'bear'];
+    const speciesId = speciesOrder[(trailIdx + this.levelIndex) % speciesOrder.length];
+    const printType = SPECIES_CATALOG[speciesId].printType;
+    this.currentTrailSpec = {
+      speciesId,
+      destinationType: dest.type,
+      destinationLabel: dest.label,
+    };
+
     const count = 6;
-    const startOffset = 64;
-    const endOffset = Math.max(startOffset + 120, totalDist - 55);
+    const startOffset = Math.min(64, Math.max(36, totalDist * 0.14));
+    const endOffset = Math.max(startOffset + 110, totalDist - 55);
     const step = (endOffset - startOffset) / (count - 1);
 
     const prints = [];
     for (let i = 0; i < count; i++) {
       const dist = startOffset + step * i;
       const sway = Math.sin(i * 1.1) * 14;
-      let px = spawn.x + ux * dist - uy * sway;
-      let py = spawn.y + uy * dist + ux * sway;
+      let px = startOrigin.x + ux * dist - uy * sway;
+      let py = startOrigin.y + uy * dist + ux * sway;
 
       // Nudge clear of any obstacle so every print is walkable
       for (const obs of level.obstacles || []) {
@@ -783,9 +836,14 @@ export class GameEngine {
       this.audio.playPing();
 
       if (this.nextPrintIndex >= this.trailPrints.length) {
-        this.score += 100;
+        // Pause timer and ask player to identify the animal and destination
+        this.state = 'identifying';
+        this.accumulator = 0;
         this.audio.playScanSuccess();
-        this.ui.showToast('Trail complete! (+100)');
+        this.ui.showIdentificationPrompt({
+          animalIds: ['fox', 'deer', 'bear'],
+          destinations: this.level.destinations || [],
+        });
       } else {
         this.ui.showToast(`Print ${this.nextPrintIndex} / ${this.trailPrints.length} tracked`);
       }
@@ -805,6 +863,59 @@ export class GameEngine {
         }
         break;
       }
+    }
+  }
+
+  submitIdentification(animalId, destType) {
+    if (this.state !== 'identifying' || !this.currentTrailSpec) return;
+
+    const animalOk = animalId === this.currentTrailSpec.speciesId;
+    const destOk = destType === this.currentTrailSpec.destinationType;
+
+    if (animalOk && destOk) {
+      this.score += 250;
+      this.save.discoverSpecies(animalId);
+      this.audio.playScanSuccess();
+
+      if (this.trailIndex + 1 < this.totalTrails) {
+        this.trailIndex += 1;
+        this.trailPrints = this._buildSequentialTrail(this.level, this.trailIndex);
+        this.nextPrintIndex = 0;
+        this.lastFrameAt = performance.now();
+        this.accumulator = 0;
+        this.state = 'playing';
+        this.ui.showStateOverlay('playing');
+        this.ui.showToast(`Correct! (+250) Trail ${this.trailIndex + 1} of ${this.totalTrails} started.`);
+        this._syncHud();
+      } else {
+        this._handleVictory();
+      }
+      return;
+    }
+
+    // Wrong answer costs 1 heart and explains which clue to check
+    this.player.hearts = Math.max(0, this.player.hearts - 1);
+    this.audio.playHazard();
+    this._syncHud();
+
+    if (this.player.hearts <= 0) {
+      this._handleLose('hearts');
+      return;
+    }
+
+    const spec = SPECIES_CATALOG[this.currentTrailSpec.speciesId];
+    if (!animalOk && destOk) {
+      this.ui.setIdentifyFeedback(
+        `Wrong animal (-1 ♥). Check the footprint shape: ${spec.printDescription}`
+      );
+    } else if (animalOk && !destOk) {
+      this.ui.setIdentifyFeedback(
+        `Animal is right, wrong destination (-1 ♥). Check which destination the prints point toward on the map.`
+      );
+    } else {
+      this.ui.setIdentifyFeedback(
+        `Both clues missed (-1 ♥). Check the print shape (${spec.printDescription}) and follow the direction the trail points.`
+      );
     }
   }
 
