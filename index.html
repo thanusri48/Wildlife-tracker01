@@ -49,6 +49,7 @@
       </div>
 
       <div class="top-actions">
+        <button id="btn-guide" class="icon-btn" type="button" title="Toggle Field Guide (G)">Guide (G)</button>
         <button id="btn-theme" class="icon-btn" type="button" title="Switch Visual Theme">Theme</button>
         <button id="btn-journal" class="icon-btn" type="button" title="Field Journal (J)">Journal</button>
         <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)">Sound: On</button>
@@ -56,7 +57,7 @@
       </div>
     </header>
 
-    <div class="workspace-grid">
+    <div id="workspace-grid" class="workspace-grid">
       <main class="stage-wrap">
         <canvas id="game-canvas" width="960" height="580" aria-label="Wildlife Tracker Game Canvas"></canvas>
 
@@ -181,25 +182,24 @@
       </div>
       </main>
 
-      <aside id="side-panel" class="side-panel" aria-label="Nature Reserve Guide">
+      <aside id="side-panel" class="side-panel" aria-label="Wildlife Field Guide">
+        <div class="side-header">
+          <div>
+            <p class="eyebrow">Field Guide</p>
+            <h3 id="side-biome-title">Whispering Pines</h3>
+          </div>
+          <button id="btn-close-guide" class="icon-btn" type="button" title="Close Guide (G)">✕</button>
+        </div>
+        <p id="side-biome-desc" class="side-muted">Track wildlife across the reserve.</p>
+
         <div class="side-section">
-          <p class="eyebrow">Reserve Map</p>
-          <h3 id="side-biome-title">Whispering Pines</h3>
-          <p id="side-biome-desc" class="side-muted">Track wildlife across the reserve.</p>
+          <h4>Animal Prints</h4>
+          <div id="side-animal-cards" class="animal-cards"></div>
         </div>
 
         <div class="side-section">
           <h4>Destinations</h4>
           <ul id="side-destinations" class="dest-list"></ul>
-        </div>
-
-        <div class="side-section">
-          <h4>Map Legend</h4>
-          <ul class="legend-list">
-            <li><span class="legend-dot start"></span> Start Trailhead</li>
-            <li><span class="legend-dot grass"></span> Tall Grass (Cover)</li>
-            <li><span class="legend-dot hazard"></span> Hazards &amp; Boars</li>
-          </ul>
         </div>
       </aside>
     </div>

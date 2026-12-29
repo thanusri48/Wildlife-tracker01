@@ -1,5 +1,5 @@
 import { LEVELS, DESTINATION_META } from './levels.js';
-import { SPECIES_CATALOG } from './entities.js';
+import { SPECIES_CATALOG, drawFootprint } from './entities.js';
 
 export class UIManager {
   constructor({ save, themes, audio }) {
@@ -36,13 +36,18 @@ export class UIManager {
       loseStats: document.getElementById('lose-stats'),
       sideBiomeTitle: document.getElementById('side-biome-title'),
       sideBiomeDesc: document.getElementById('side-biome-desc'),
+      sideAnimalCards: document.getElementById('side-animal-cards'),
       sideDestinations: document.getElementById('side-destinations'),
+      workspaceGrid: document.getElementById('workspace-grid'),
+      btnGuide: document.getElementById('btn-guide'),
       btnTheme: document.getElementById('btn-theme'),
       btnMute: document.getElementById('btn-mute'),
     };
 
+    this.guideOpen = true;
     this._bindButtons();
     this._syncTopButtons();
+    this._renderAnimalGuideCards();
   }
 
   bindEngine(engine) {
@@ -123,6 +128,15 @@ export class UIManager {
       this.closeJournal();
     });
 
+    // Guide Side Panel
+    this.els.btnGuide.addEventListener('click', () => {
+      this.toggleGuide();
+    });
+
+    document.getElementById('btn-close-guide').addEventListener('click', () => {
+      this.toggleGuide(false);
+    });
+
     // Settings
     this.els.btnMute.addEventListener('click', () => {
       this.toggleMute();
@@ -139,6 +153,61 @@ export class UIManager {
   _syncTopButtons() {
     this.els.btnMute.textContent = `Sound: ${this.audio.isMuted() ? 'Off' : 'On'}`;
     this.els.btnTheme.textContent = `Theme: ${this.themes.getModeConfig().label}`;
+    if (this.els.btnGuide) {
+      this.els.btnGuide.textContent = this.guideOpen ? 'Guide: Open' : 'Guide (G)';
+    }
+  }
+
+  toggleGuide(forceState = null) {
+    this.guideOpen = forceState !== null ? Boolean(forceState) : !this.guideOpen;
+    if (this.els.workspaceGrid) {
+      this.els.workspaceGrid.classList.toggle('guide-closed', !this.guideOpen);
+    }
+    this._syncTopButtons();
+    this.engine?.resizeCanvas();
+  }
+
+  _renderAnimalGuideCards() {
+    if (!this.els.sideAnimalCards) return;
+    this.els.sideAnimalCards.innerHTML = '';
+
+    const featuredOrder = ['fox', 'deer', 'bear', 'owl', 'gazelle', 'hawk', 'heron', 'wolf'];
+    featuredOrder.forEach((key) => {
+      const spec = SPECIES_CATALOG[key];
+      if (!spec) return;
+
+      const card = document.createElement('article');
+      card.className = 'animal-card';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 48;
+      canvas.height = 48;
+      canvas.className = 'print-badge';
+      canvas.setAttribute('aria-label', `${spec.name} footprint`);
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.translate(24, 24);
+      ctx.scale(2.1, 2.1);
+      ctx.translate(-24, -24);
+      drawFootprint(
+        ctx,
+        { x: 24, y: 24, angle: -Math.PI / 2, printType: spec.printType },
+        { track: '#e8dec2' }
+      );
+      ctx.restore();
+
+      const body = document.createElement('div');
+      body.className = 'animal-card-body';
+      body.innerHTML = `
+        <h5>${spec.name}</h5>
+        <p>${spec.printDescription}</p>
+        <p class="animal-fact">Fact: ${spec.fact}</p>
+      `;
+
+      card.appendChild(canvas);
+      card.appendChild(body);
+      this.els.sideAnimalCards.appendChild(card);
+    });
   }
 
   toggleMute() {

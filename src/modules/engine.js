@@ -59,6 +59,9 @@ export class GameEngine {
     this.input.onJournalToggle = () => {
       this.ui.toggleJournal();
     };
+    this.input.onGuideToggle = () => {
+      this.ui.toggleGuide();
+    };
     this.input.onMuteToggle = () => {
       this.ui.toggleMute();
     };

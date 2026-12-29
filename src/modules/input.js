@@ -10,6 +10,7 @@ export class InputHandler {
     this.pointerTarget = null;
     this.onPauseToggle = null;
     this.onJournalToggle = null;
+    this.onGuideToggle = null;
     this.onMuteToggle = null;
 
     this._bindKeyboard();
@@ -34,6 +35,8 @@ export class InputHandler {
           this.onPauseToggle?.();
         } else if (code === 'KeyJ') {
           this.onJournalToggle?.();
+        } else if (code === 'KeyG') {
+          this.onGuideToggle?.();
         } else if (code === 'KeyM') {
           this.onMuteToggle?.();
         }
