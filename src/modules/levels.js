@@ -62,18 +62,19 @@ export const LEVELS = [
     hazards: [],
   },
   {
-    id: 'sunlit-savanna',
-    name: 'Sunlit Savanna',
-    biome: 'savanna',
-    subtitle: 'Golden Plains',
-    description: 'Open sightlines make stealth vital. Watch for territorial boars and dry thorns.',
-    timeLimit: 165,
-    targetCount: 5,
+    id: 'muddy-crossing',
+    name: 'Muddy Crossing',
+    biome: 'wetlands',
+    subtitle: 'Slick Marsh Trails',
+    description: 'Follow a deer trail and a fox trail while skirting around deep mud patches.',
+    requireMudFreeRoute: true,
+    timeLimit: 170,
+    targetCount: 2,
     playerSpawn: { x: 90, y: 480, r: 28 },
-    speciesPool: ['gazelle', 'fox', 'hawk', 'deer'],
+    speciesPool: ['deer', 'fox'],
     groundPatches: [
       { x: 240, y: 180, rx: 95, ry: 50, kind: 'dirt' },
-      { x: 540, y: 290, rx: 115, ry: 60, kind: 'sand' },
+      { x: 540, y: 290, rx: 115, ry: 60, kind: 'moss' },
       { x: 760, y: 450, rx: 90, ry: 48, kind: 'dirt' },
     ],
     destinations: [
@@ -95,7 +96,7 @@ export const LEVELS = [
         ],
       },
       {
-        animal: 'bear',
+        animal: 'fox',
         destination: 'den',
         prints: [
           { x: 295, y: 115 },
@@ -105,21 +106,10 @@ export const LEVELS = [
           { x: 735, y: 115 },
         ],
       },
-      {
-        animal: 'fox',
-        destination: 'nest',
-        prints: [
-          { x: 790, y: 175 },
-          { x: 775, y: 245 },
-          { x: 800, y: 315 },
-          { x: 808, y: 385 },
-          { x: 816, y: 430 },
-        ],
-      },
     ],
     obstacles: [
       { type: 'tree', x: 285, y: 220, r: 30 },
-      { type: 'tree', x: 525, y: 150, r: 32 },
+      { type: 'tree', x: 525, y: 165, r: 32 },
       { type: 'tree', x: 745, y: 335, r: 30 },
       { type: 'rock', x: 345, y: 400, r: 26 },
       { type: 'rock', x: 605, y: 280, r: 26 },
@@ -134,10 +124,10 @@ export const LEVELS = [
       { x: 625, y: 95, w: 115, h: 80 },
     ],
     hazards: [
-      { type: 'briar', x: 365, y: 485, r: 32 },
-      { type: 'snare', x: 290, y: 305, r: 16 },
-      { type: 'snare', x: 690, y: 225, r: 16 },
-      { type: 'boar', x: 515, y: 350, r: 18, patrolRadius: 90 },
+      { type: 'bog', x: 245, y: 305, r: 40 },
+      { type: 'bog', x: 420, y: 195, r: 42 },
+      { type: 'bog', x: 645, y: 195, r: 40 },
+      { type: 'bog', x: 470, y: 340, r: 44 },
     ],
   },
   {
@@ -482,6 +472,43 @@ export function validateLevelLayout(level, bounds = { width: 960, height: 580 },
     errors.push(
       `${level.id}: estimated completion ${estimatedSeconds.toFixed(1)}s exceeds timeLimit ${level.timeLimit}s`
     );
+  }
+
+  // Mud-free route check if required
+  if (level.requireMudFreeRoute) {
+    const muds = (level.hazards || []).filter((h) => h.type === 'bog');
+    const isMudBlocked = (col, row) => {
+      if (isBlocked(col, row)) return true;
+      const cx = col * cellSize + cellSize * 0.5;
+      const cy = row * cellSize + cellSize * 0.5;
+      return muds.some((m) => Math.hypot(cx - m.x, cy - m.y) < m.r + 12);
+    };
+
+    const mudVisited = new Uint8Array(cols * rows);
+    const mudQueue = [[startCol, startRow]];
+    mudVisited[startRow * cols + startCol] = 1;
+    for (let head = 0; head < mudQueue.length; head++) {
+      const [c, r] = mudQueue[head];
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nc = c + dc;
+        const nr = r + dr;
+        if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
+        const idx = nr * cols + nc;
+        if (mudVisited[idx] || isMudBlocked(nc, nr)) continue;
+        mudVisited[idx] = 1;
+        mudQueue.push([nc, nr]);
+      }
+    }
+
+    trails.forEach((trail, tIdx) => {
+      (trail.prints || []).forEach((p, pIdx) => {
+        const pc = Math.max(1, Math.min(cols - 2, Math.floor(p.x / cellSize)));
+        const pr = Math.max(1, Math.min(rows - 2, Math.floor(p.y / cellSize)));
+        if (!mudVisited[pr * cols + pc]) {
+          errors.push(`${level.id}: trail ${tIdx + 1} print #${pIdx + 1} has no mud-free route`);
+        }
+      });
+    });
   }
 
   return errors;

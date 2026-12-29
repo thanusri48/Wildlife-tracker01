@@ -331,6 +331,9 @@ export class GameEngine {
       if (ev.type === 'damage') {
         this.audio.playHazard();
         this.ui.showToast(ev.label, true);
+      } else if (ev.type === 'mud') {
+        this.audio.playAlert();
+        this.ui.showToast(ev.label, true);
       }
     }
 
