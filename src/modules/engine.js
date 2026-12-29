@@ -2,6 +2,11 @@ import { LEVELS } from './levels.js';
 import { Player, WildlifeEntity } from './entities.js';
 import { HazardManager } from './hazards.js';
 
+const LOGICAL_WIDTH = 960;
+const LOGICAL_HEIGHT = 580;
+const FIXED_DT = 1 / 60;
+const MAX_FRAME_DT = 0.25;
+
 export class GameEngine {
   constructor({ canvas, input, ui, themes, audio, save }) {
     this.canvas = canvas;
@@ -12,7 +17,13 @@ export class GameEngine {
     this.audio = audio;
     this.save = save;
 
-    this.state = 'menu'; // menu | playing | paused | result
+    this.logicalWidth = LOGICAL_WIDTH;
+    this.logicalHeight = LOGICAL_HEIGHT;
+    this.dpr = 1;
+    this.input.setLogicalSize(this.logicalWidth, this.logicalHeight);
+
+    // States: 'home' | 'playing' | 'paused' | 'levelComplete' | 'win' | 'lose'
+    this.state = 'home';
     this.pausedByJournal = false;
     this.levelIndex = 0;
     this.level = LEVELS[0];
@@ -26,7 +37,14 @@ export class GameEngine {
     this.trackedCount = 0;
     this.timeLeft = 0;
     this.lastFrameAt = 0;
+    this.accumulator = 0;
 
+    this._bindLifecycle();
+    this._bindResize();
+    this.ui.showStateOverlay(this.state);
+  }
+
+  _bindLifecycle() {
     this.input.onPauseToggle = () => {
       if (this.state === 'playing' || this.state === 'paused') {
         this.togglePause();
@@ -38,14 +56,80 @@ export class GameEngine {
     this.input.onMuteToggle = () => {
       this.ui.toggleMute();
     };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (this.state === 'playing') {
+          this.pauseGame('Paused (tab hidden)');
+        }
+      } else {
+        this.lastFrameAt = performance.now();
+        this.accumulator = 0;
+      }
+    });
+  }
+
+  _bindResize() {
+    const stageWrap = this.canvas.parentElement;
+    const resize = () => this.resizeCanvas();
+
+    window.addEventListener('resize', resize);
+    if (stageWrap && typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(resize);
+      this.resizeObserver.observe(stageWrap);
+    }
+    this.resizeCanvas();
+  }
+
+  resizeCanvas() {
+    const stageWrap = this.canvas.parentElement;
+    if (!stageWrap) return;
+
+    const availW = Math.max(1, stageWrap.clientWidth);
+    const availH = Math.max(1, stageWrap.clientHeight);
+    const scale = Math.min(availW / this.logicalWidth, availH / this.logicalHeight);
+
+    const displayW = Math.max(1, Math.floor(this.logicalWidth * scale));
+    const displayH = Math.max(1, Math.floor(this.logicalHeight * scale));
+
+    this.canvas.style.width = `${displayW}px`;
+    this.canvas.style.height = `${displayH}px`;
+
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const bufferW = Math.round(this.logicalWidth * this.dpr);
+    const bufferH = Math.round(this.logicalHeight * this.dpr);
+
+    if (this.canvas.width !== bufferW || this.canvas.height !== bufferH) {
+      this.canvas.width = bufferW;
+      this.canvas.height = bufferH;
+    }
   }
 
   startLoop() {
     this.lastFrameAt = performance.now();
+    this.accumulator = 0;
+
     const tick = (now) => {
-      const dt = Math.min(0.05, (now - this.lastFrameAt) / 1000);
+      const rawDt = Math.max(0, (now - this.lastFrameAt) / 1000);
       this.lastFrameAt = now;
-      this.update(dt);
+
+      if (!document.hidden && this.state === 'playing') {
+        const frameDt = Math.min(MAX_FRAME_DT, rawDt);
+        this.accumulator += frameDt;
+
+        while (this.accumulator >= FIXED_DT) {
+          this.update(FIXED_DT);
+          this.accumulator -= FIXED_DT;
+          if (this.state !== 'playing') {
+            this.accumulator = 0;
+            break;
+          }
+        }
+      } else {
+        this.accumulator = 0;
+        this.input.clearFrame();
+      }
+
       this.render();
       requestAnimationFrame(tick);
     };
@@ -63,10 +147,14 @@ export class GameEngine {
     this.trackedCount = 0;
     this.timeLeft = this.level.timeLimit;
     this.pausedByJournal = false;
+    this.accumulator = 0;
+    this.lastFrameAt = performance.now();
+    this.input.pointerTarget = null;
+    this.input.clearFrame();
 
     this.wildlife = this._spawnWildlife(this.level);
     this.state = 'playing';
-    this.ui.showOverlay('none');
+    this.ui.showStateOverlay('playing');
     this.ui.showToast(`${this.level.name}: Scan ${this.level.targetCount} wildlife!`);
     this._syncHud();
   }
@@ -79,23 +167,42 @@ export class GameEngine {
     if (this.levelIndex + 1 < LEVELS.length) {
       this.startLevel(this.levelIndex + 1);
     } else {
-      this.returnToMenu();
+      this.goHome();
     }
   }
 
-  returnToMenu() {
-    this.state = 'menu';
+  goHome() {
+    this.state = 'home';
+    this.pausedByJournal = false;
+    this.accumulator = 0;
     this.ui.refreshMenu();
-    this.ui.showOverlay('menu');
+    this.ui.showStateOverlay('home');
+  }
+
+  pauseGame(toastMessage = null) {
+    if (this.state !== 'playing') return;
+    this.state = 'paused';
+    this.accumulator = 0;
+    this.ui.showStateOverlay('paused');
+    if (toastMessage) {
+      this.ui.showToast(toastMessage);
+    }
+  }
+
+  resumeGame() {
+    if (this.state !== 'paused') return;
+    this.pausedByJournal = false;
+    this.lastFrameAt = performance.now();
+    this.accumulator = 0;
+    this.state = 'playing';
+    this.ui.showStateOverlay('playing');
   }
 
   togglePause() {
     if (this.state === 'playing') {
-      this.state = 'paused';
-      this.ui.showOverlay('pause');
+      this.pauseGame();
     } else if (this.state === 'paused') {
-      this.state = 'playing';
-      this.ui.showOverlay('none');
+      this.resumeGame();
     }
   }
 
@@ -103,8 +210,11 @@ export class GameEngine {
     if (isOpen && this.state === 'playing') {
       this.pausedByJournal = true;
       this.state = 'paused';
+      this.accumulator = 0;
     } else if (!isOpen && this.pausedByJournal && this.state === 'paused') {
       this.pausedByJournal = false;
+      this.lastFrameAt = performance.now();
+      this.accumulator = 0;
       this.state = 'playing';
     }
   }
@@ -112,7 +222,7 @@ export class GameEngine {
   _spawnWildlife(level) {
     const spawns = [];
     const total = level.targetCount + 1;
-    const bounds = { width: this.canvas.width, height: this.canvas.height };
+    const bounds = { width: this.logicalWidth, height: this.logicalHeight };
 
     for (let i = 0; i < total; i++) {
       const speciesKey = level.speciesPool[i % level.speciesPool.length];
@@ -136,7 +246,7 @@ export class GameEngine {
       return;
     }
 
-    const bounds = { width: this.canvas.width, height: this.canvas.height };
+    const bounds = { width: this.logicalWidth, height: this.logicalHeight };
     this.timeLeft = Math.max(0, this.timeLeft - dt);
 
     // Tall grass stealth check
@@ -203,11 +313,13 @@ export class GameEngine {
 
     this._syncHud();
 
-    // Win / Loss checks
+    // State transitions for levelComplete, win, lose
     if (this.trackedCount >= this.level.targetCount) {
-      this._finishLevel(true);
-    } else if (this.player.health <= 0 || this.timeLeft <= 0) {
-      this._finishLevel(false);
+      this._handleVictory();
+    } else if (this.player.health <= 0) {
+      this._handleLose('health');
+    } else if (this.timeLeft <= 0) {
+      this._handleLose('time');
     }
 
     this.input.clearFrame();
@@ -242,29 +354,43 @@ export class GameEngine {
     }
   }
 
-  _finishLevel(victory) {
-    this.state = 'result';
-    let timeBonus = 0;
-    if (victory) {
-      timeBonus = Math.round(this.timeLeft * 3);
-      this.score += timeBonus;
-      this.save.recordScore(this.level.id, this.score);
-      if (this.levelIndex + 1 < LEVELS.length) {
-        this.save.unlockLevel(this.levelIndex + 1);
-      }
-      this.audio.playVictory();
-    } else {
-      this.audio.playGameOver();
-    }
+  _handleVictory() {
+    const timeBonus = Math.round(this.timeLeft * 3);
+    this.score += timeBonus;
+    this.save.recordScore(this.level.id, this.score);
+    this.audio.playVictory();
 
-    this.ui.showResult({
-      victory,
-      levelName: this.level.name,
+    const hasNextLevel = this.levelIndex + 1 < LEVELS.length;
+    if (hasNextLevel) {
+      this.save.unlockLevel(this.levelIndex + 1);
+      this.state = 'levelComplete';
+      this.ui.showLevelComplete({
+        levelName: this.level.name,
+        score: this.score,
+        tracked: this.trackedCount,
+        targetCount: this.level.targetCount,
+        timeBonus,
+      });
+    } else {
+      this.state = 'win';
+      this.ui.showWin({
+        levelName: this.level.name,
+        score: this.score,
+        tracked: this.trackedCount,
+        targetCount: this.level.targetCount,
+        timeBonus,
+      });
+    }
+  }
+
+  _handleLose(reason) {
+    this.state = 'lose';
+    this.audio.playGameOver();
+    this.ui.showLose({
+      reason,
       score: this.score,
       tracked: this.trackedCount,
       targetCount: this.level.targetCount,
-      timeBonus,
-      hasNextLevel: this.levelIndex + 1 < LEVELS.length,
     });
   }
 
@@ -282,10 +408,13 @@ export class GameEngine {
 
   render() {
     const ctx = this.ctx;
-    const w = this.canvas.width;
-    const h = this.canvas.height;
+    const w = this.logicalWidth;
+    const h = this.logicalHeight;
     const palette = this.themes.getBiomePalette(this.level.biome);
     const themeConfig = this.themes.getModeConfig();
+
+    ctx.save();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
     // Ground
     ctx.fillStyle = palette.ground;
@@ -380,5 +509,7 @@ export class GameEngine {
       ctx.fillStyle = themeConfig.overlay;
       ctx.fillRect(0, 0, w, h);
     }
+
+    ctx.restore();
   }
 }

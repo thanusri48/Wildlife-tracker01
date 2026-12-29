@@ -17,17 +17,22 @@ export class UIManager {
       stamina: document.getElementById('hud-stamina'),
       health: document.getElementById('hud-health'),
       toastContainer: document.getElementById('toast-container'),
-      menuOverlay: document.getElementById('overlay-menu'),
+      homeOverlay: document.getElementById('overlay-home'),
       pauseOverlay: document.getElementById('overlay-pause'),
-      resultOverlay: document.getElementById('overlay-result'),
+      levelCompleteOverlay: document.getElementById('overlay-level-complete'),
+      winOverlay: document.getElementById('overlay-win'),
+      loseOverlay: document.getElementById('overlay-lose'),
       journalOverlay: document.getElementById('overlay-journal'),
       levelCards: document.getElementById('level-cards'),
       journalList: document.getElementById('journal-list'),
-      resultEyebrow: document.getElementById('result-eyebrow'),
-      resultTitle: document.getElementById('result-title'),
-      resultSummary: document.getElementById('result-summary'),
-      resultStats: document.getElementById('result-stats'),
-      btnNextLevel: document.getElementById('btn-next-level'),
+      lcTitle: document.getElementById('lc-title'),
+      lcSummary: document.getElementById('lc-summary'),
+      lcStats: document.getElementById('lc-stats'),
+      winSummary: document.getElementById('win-summary'),
+      winStats: document.getElementById('win-stats'),
+      loseTitle: document.getElementById('lose-title'),
+      loseSummary: document.getElementById('lose-summary'),
+      loseStats: document.getElementById('lose-stats'),
       btnTheme: document.getElementById('btn-theme'),
       btnMute: document.getElementById('btn-mute'),
     };
@@ -41,6 +46,7 @@ export class UIManager {
   }
 
   _bindButtons() {
+    // Home
     document.getElementById('btn-start').addEventListener('click', () => {
       this.engine?.startLevel(this.selectedLevelIndex);
     });
@@ -52,34 +58,59 @@ export class UIManager {
       this.showToast('Progress reset');
     });
 
+    // Top bar & Pause
     document.getElementById('btn-pause').addEventListener('click', () => {
       this.engine?.togglePause();
     });
 
     document.getElementById('btn-resume').addEventListener('click', () => {
-      this.engine?.togglePause();
+      this.engine?.resumeGame();
     });
 
     document.getElementById('btn-restart-level').addEventListener('click', () => {
       this.engine?.restartCurrentLevel();
     });
 
-    document.getElementById('btn-quit-menu').addEventListener('click', () => {
-      this.engine?.returnToMenu();
+    document.getElementById('btn-pause-home').addEventListener('click', () => {
+      this.engine?.goHome();
     });
 
+    // Level Complete
     document.getElementById('btn-next-level').addEventListener('click', () => {
       this.engine?.startNextLevel();
     });
 
-    document.getElementById('btn-retry-level').addEventListener('click', () => {
+    document.getElementById('btn-lc-replay').addEventListener('click', () => {
       this.engine?.restartCurrentLevel();
     });
 
-    document.getElementById('btn-result-menu').addEventListener('click', () => {
-      this.engine?.returnToMenu();
+    document.getElementById('btn-lc-home').addEventListener('click', () => {
+      this.engine?.goHome();
     });
 
+    // Win
+    document.getElementById('btn-win-play-again').addEventListener('click', () => {
+      this.engine?.startLevel(0);
+    });
+
+    document.getElementById('btn-win-replay').addEventListener('click', () => {
+      this.engine?.restartCurrentLevel();
+    });
+
+    document.getElementById('btn-win-home').addEventListener('click', () => {
+      this.engine?.goHome();
+    });
+
+    // Lose
+    document.getElementById('btn-lose-retry').addEventListener('click', () => {
+      this.engine?.restartCurrentLevel();
+    });
+
+    document.getElementById('btn-lose-home').addEventListener('click', () => {
+      this.engine?.goHome();
+    });
+
+    // Journal
     document.getElementById('btn-journal').addEventListener('click', () => {
       this.toggleJournal();
     });
@@ -88,6 +119,7 @@ export class UIManager {
       this.closeJournal();
     });
 
+    // Settings
     this.els.btnMute.addEventListener('click', () => {
       this.toggleMute();
     });
@@ -154,30 +186,45 @@ export class UIManager {
     this.els.health.style.width = `${Math.max(0, Math.min(100, health))}%`;
   }
 
-  showOverlay(name) {
-    this.els.menuOverlay.classList.toggle('visible', name === 'menu');
-    this.els.pauseOverlay.classList.toggle('visible', name === 'pause');
-    this.els.resultOverlay.classList.toggle('visible', name === 'result');
-    if (name !== 'journal') {
+  showStateOverlay(state) {
+    this.els.homeOverlay.classList.toggle('visible', state === 'home');
+    this.els.pauseOverlay.classList.toggle('visible', state === 'paused');
+    this.els.levelCompleteOverlay.classList.toggle('visible', state === 'levelComplete');
+    this.els.winOverlay.classList.toggle('visible', state === 'win');
+    this.els.loseOverlay.classList.toggle('visible', state === 'lose');
+    if (state !== 'journal') {
       this.els.journalOverlay.classList.remove('visible');
     }
   }
 
-  showResult({ victory, levelName, score, tracked, targetCount, timeBonus, hasNextLevel }) {
-    this.els.resultEyebrow.textContent = victory ? 'Expedition Complete' : 'Expedition Ended';
-    this.els.resultTitle.textContent = victory ? `${levelName} Surveyed!` : 'Trail Lost';
-    this.els.resultSummary.textContent = victory
-      ? 'Great fieldwork! Your sightings have been logged in the Wildlife Journal.'
-      : 'You ran out of health or time before completing the survey.';
-
-    this.els.resultStats.innerHTML = `
+  _statsHtml({ tracked, targetCount, timeBonus, score }) {
+    return `
       <div class="result-stat"><span>Tracked</span><strong>${tracked} / ${targetCount}</strong></div>
       <div class="result-stat"><span>Time Bonus</span><strong>+${timeBonus}</strong></div>
       <div class="result-stat"><span>Total Score</span><strong>${score}</strong></div>
     `;
+  }
 
-    this.els.btnNextLevel.style.display = victory && hasNextLevel ? 'inline-block' : 'none';
-    this.showOverlay('result');
+  showLevelComplete({ levelName, score, tracked, targetCount, timeBonus }) {
+    this.els.lcTitle.textContent = `${levelName} Surveyed!`;
+    this.els.lcStats.innerHTML = this._statsHtml({ tracked, targetCount, timeBonus, score });
+    this.showStateOverlay('levelComplete');
+  }
+
+  showWin({ levelName, score, tracked, targetCount, timeBonus }) {
+    this.els.winSummary.textContent = `You completed ${levelName} and surveyed every biome!`;
+    this.els.winStats.innerHTML = this._statsHtml({ tracked, targetCount, timeBonus, score });
+    this.showStateOverlay('win');
+  }
+
+  showLose({ reason, score, tracked, targetCount }) {
+    this.els.loseTitle.textContent = reason === 'time' ? 'Time Expired' : 'Trail Lost';
+    this.els.loseSummary.textContent =
+      reason === 'time'
+        ? 'Nightfall arrived before the wildlife survey was finished.'
+        : 'You took too much damage from hazards along the trail.';
+    this.els.loseStats.innerHTML = this._statsHtml({ tracked, targetCount, timeBonus: 0, score });
+    this.showStateOverlay('lose');
   }
 
   toggleJournal() {

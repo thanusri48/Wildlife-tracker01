@@ -1,6 +1,8 @@
 export class InputHandler {
-  constructor(canvas) {
+  constructor(canvas, logicalWidth = 960, logicalHeight = 580) {
     this.canvas = canvas;
+    this.logicalWidth = logicalWidth;
+    this.logicalHeight = logicalHeight;
     this.keys = new Set();
     this.justPressed = new Set();
     this.virtualDirs = { up: false, down: false, left: false, right: false };
@@ -13,6 +15,11 @@ export class InputHandler {
     this._bindKeyboard();
     this._bindPointer();
     this._bindTouchButtons();
+  }
+
+  setLogicalSize(width, height) {
+    this.logicalWidth = width;
+    this.logicalHeight = height;
   }
 
   _bindKeyboard() {
@@ -59,11 +66,11 @@ export class InputHandler {
     this.canvas.addEventListener('pointerdown', (e) => {
       const rect = this.canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const scaleX = this.canvas.width / rect.width;
-      const scaleY = this.canvas.height / rect.height;
+      const scaleX = this.logicalWidth / rect.width;
+      const scaleY = this.logicalHeight / rect.height;
       this.pointerTarget = {
-        x: (e.clientX - rect.left) * scaleX,
-        y: (e.clientY - rect.top) * scaleY,
+        x: Math.max(0, Math.min(this.logicalWidth, (e.clientX - rect.left) * scaleX)),
+        y: Math.max(0, Math.min(this.logicalHeight, (e.clientY - rect.top) * scaleY)),
       };
     });
   }

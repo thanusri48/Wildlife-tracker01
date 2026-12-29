@@ -57,8 +57,8 @@
 
       <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-      <!-- Title / Level Select Overlay -->
-      <section id="overlay-menu" class="overlay visible" aria-modal="true" role="dialog">
+      <!-- Home Overlay -->
+      <section id="overlay-home" class="overlay visible" aria-modal="true" role="dialog">
         <div class="panel menu-panel">
           <p class="eyebrow">2D Field Expedition</p>
           <h2>Wildlife Tracker</h2>
@@ -88,27 +88,57 @@
       <!-- Pause Overlay -->
       <section id="overlay-pause" class="overlay" aria-modal="true" role="dialog">
         <div class="panel compact-panel">
+          <p class="eyebrow">Paused</p>
           <h2>Expedition Paused</h2>
           <p class="lead">Take a breather and check your gear.</p>
           <div class="panel-actions">
             <button id="btn-resume" class="primary-btn" type="button">Resume</button>
             <button id="btn-restart-level" class="secondary-btn" type="button">Restart Level</button>
-            <button id="btn-quit-menu" class="ghost-btn" type="button">Main Menu</button>
+            <button id="btn-pause-home" class="ghost-btn" type="button">Home</button>
           </div>
         </div>
       </section>
 
-      <!-- Level Complete / Game Over Overlay -->
-      <section id="overlay-result" class="overlay" aria-modal="true" role="dialog">
+      <!-- Level Complete Overlay -->
+      <section id="overlay-level-complete" class="overlay" aria-modal="true" role="dialog">
         <div class="panel compact-panel">
-          <p id="result-eyebrow" class="eyebrow">Expedition Complete</p>
-          <h2 id="result-title">Area Surveyed!</h2>
-          <p id="result-summary" class="lead"></p>
-          <div id="result-stats" class="result-stats"></div>
+          <p class="eyebrow">Level Complete</p>
+          <h2 id="lc-title">Area Surveyed!</h2>
+          <p id="lc-summary" class="lead">Great fieldwork! Ready for the next biome.</p>
+          <div id="lc-stats" class="result-stats"></div>
           <div class="panel-actions">
-            <button id="btn-next-level" class="primary-btn" type="button">Next Expedition</button>
-            <button id="btn-retry-level" class="secondary-btn" type="button">Play Again</button>
-            <button id="btn-result-menu" class="ghost-btn" type="button">Main Menu</button>
+            <button id="btn-next-level" class="primary-btn" type="button">Next Level</button>
+            <button id="btn-lc-replay" class="secondary-btn" type="button">Replay Level</button>
+            <button id="btn-lc-home" class="ghost-btn" type="button">Home</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Win Overlay -->
+      <section id="overlay-win" class="overlay" aria-modal="true" role="dialog">
+        <div class="panel compact-panel">
+          <p class="eyebrow">Expedition Victory</p>
+          <h2>All Biomes Surveyed!</h2>
+          <p id="win-summary" class="lead">You documented wildlife across every region.</p>
+          <div id="win-stats" class="result-stats"></div>
+          <div class="panel-actions">
+            <button id="btn-win-play-again" class="primary-btn" type="button">Play From Start</button>
+            <button id="btn-win-replay" class="secondary-btn" type="button">Replay Final Level</button>
+            <button id="btn-win-home" class="ghost-btn" type="button">Home</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lose Overlay -->
+      <section id="overlay-lose" class="overlay" aria-modal="true" role="dialog">
+        <div class="panel compact-panel">
+          <p class="eyebrow">Expedition Failed</p>
+          <h2 id="lose-title">Trail Lost</h2>
+          <p id="lose-summary" class="lead">You ran out of health or time before completing the survey.</p>
+          <div id="lose-stats" class="result-stats"></div>
+          <div class="panel-actions">
+            <button id="btn-lose-retry" class="primary-btn" type="button">Retry Level</button>
+            <button id="btn-lose-home" class="ghost-btn" type="button">Home</button>
           </div>
         </div>
       </section>
