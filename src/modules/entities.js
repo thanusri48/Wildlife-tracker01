@@ -230,6 +230,13 @@ export class Player {
     return true;
   }
 
+  loseHeart(invulnDuration = 1.5) {
+    if (this.invulnTimer > 0) return false;
+    this.hearts = Math.max(0, this.hearts - 1);
+    this.invulnTimer = invulnDuration;
+    return true;
+  }
+
   draw(ctx, themeConfig) {
     ctx.save();
     ctx.translate(this.x, this.y);
