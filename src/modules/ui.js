@@ -480,9 +480,18 @@ export class UIManager {
     this.showStateOverlay('levelComplete');
   }
 
-  showWin({ levelName, score, tracked, targetCount, timeBonus }) {
-    this.els.winSummary.textContent = `You completed ${levelName} and surveyed every biome!`;
-    this.els.winStats.innerHTML = this._statsHtml({ tracked, targetCount, timeBonus, score });
+  showWin({ levelName, score, timeLeft, hearts, maxHearts }) {
+    const mins = Math.floor(Math.max(0, timeLeft ?? 0) / 60);
+    const secs = Math.floor(Math.max(0, timeLeft ?? 0) % 60);
+    const timeFormatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    const heartsStr = '♥'.repeat(Math.max(0, hearts ?? 0)) + '♡'.repeat(Math.max(0, (maxHearts ?? 3) - (hearts ?? 0)));
+
+    this.els.winSummary.textContent = `You completed ${levelName} and surveyed all 5 reserves!`;
+    this.els.winStats.innerHTML = `
+      <div class="result-stat"><span>Score</span><strong>${score}</strong></div>
+      <div class="result-stat"><span>Time Left</span><strong>${timeFormatted}</strong></div>
+      <div class="result-stat"><span>Hearts Left</span><strong class="hearts-display">${heartsStr}</strong></div>
+    `;
     this.showStateOverlay('win');
   }
 

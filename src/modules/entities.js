@@ -490,7 +490,8 @@ export function drawFootprint(ctx, track, palette) {
   ctx.rotate(track.angle);
   const lifeAlpha =
     track.life !== undefined && track.maxLife ? Math.max(0.18, track.life / track.maxLife) : 1;
-  ctx.globalAlpha = track.collected ? 0.35 : lifeAlpha * 0.9;
+  const baseAlpha = track.fadeAlpha !== undefined ? track.fadeAlpha : lifeAlpha * 0.9;
+  ctx.globalAlpha = track.collected ? Math.min(0.35, baseAlpha) : baseAlpha;
 
   const fill = palette.track || '#e8dec2';
   const outline = 'rgba(12, 18, 14, 0.9)';

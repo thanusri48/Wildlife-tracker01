@@ -31,6 +31,12 @@ export class GameEngine {
     this.wildlife = [];
     this.tracks = [];
     this.trailPrints = [];
+    this.decoyPrints = [];
+    this.decoyWarnCooldown = 0;
+    this.snowflakes = [];
+    this.trailElapsed = 0;
+    this.fadeWarningShown = false;
+    this.fadeStartedShown = false;
     this.trailIndex = 0;
     this.totalTrails = 3;
     this.currentTrailSpec = null;
@@ -170,12 +176,23 @@ export class GameEngine {
     this.trailIndex = 0;
     this.totalTrails = (this.level.trails || []).length || Math.min(3, (this.level.destinations || []).length || 1);
     this.trailPrints = this._buildSequentialTrail(this.level, this.trailIndex);
+    this.decoyPrints = this._buildDecoyTrail(this.level);
+    this.decoyWarnCooldown = 0;
+    this.snowflakes = this.level.fadingSnow ? this._createSnowflakes(75) : [];
+    this.trailElapsed = 0;
+    this.fadeWarningShown = false;
+    this.fadeStartedShown = false;
     this.nextPrintIndex = 0;
     this.earlyPrintCooldown = 0;
     this.trailHintTimer = 0;
     this.state = 'playing';
     this.ui.showStateOverlay('playing');
-    this.ui.showToast(`${this.level.name}: Scan ${this.level.targetCount} wildlife!`);
+    if (this.level.fadingSnow) {
+      this.fadeWarningShown = true;
+      this.ui.showToast(`Snowfall starting! Older prints will fade in ${this.level.fadeDelay || 8}s.`, true);
+    } else {
+      this.ui.showToast(`${this.level.name}: Scan ${this.level.targetCount} wildlife!`);
+    }
     this._syncHud();
   }
 
@@ -278,8 +295,14 @@ export class GameEngine {
     const bounds = { width: this.logicalWidth, height: this.logicalHeight };
     this.timeLeft = Math.max(0, this.timeLeft - dt);
     this.pulseTime += dt;
+    this.trailElapsed += dt;
+    this.decoyWarnCooldown = Math.max(0, this.decoyWarnCooldown - dt);
     this.earlyPrintCooldown = Math.max(0, this.earlyPrintCooldown - dt);
     this.trailHintTimer = Math.max(0, this.trailHintTimer - dt);
+
+    if (this.level.fadingSnow) {
+      this._updateSnowAndFadingPrints(dt);
+    }
 
     // Tall grass stealth check
     this.player.inGrass = this.level.grassPatches.some(
@@ -421,9 +444,9 @@ export class GameEngine {
       this.ui.showWin({
         levelName: this.level.name,
         score: this.score,
-        tracked: this.trackedCount,
-        targetCount: this.level.targetCount,
-        timeBonus,
+        timeLeft: this.timeLeft,
+        hearts: this.player ? this.player.hearts : 3,
+        maxHearts: this.player ? this.player.maxHearts : 3,
       });
     }
   }
@@ -547,6 +570,7 @@ export class GameEngine {
     this._drawDestinations(ctx, this.level.destinations || []);
 
     // Sequential trail & dynamic tracks
+    this._drawDecoyTrail(ctx, palette);
     this._drawSequentialTrail(ctx, palette);
     for (const t of this.tracks) {
       drawFootprint(ctx, t, palette);
@@ -614,6 +638,14 @@ export class GameEngine {
     if (themeConfig.overlay) {
       ctx.fillStyle = themeConfig.overlay;
       ctx.fillRect(0, 0, w, h);
+    }
+
+    if (this.snowflakes.length > 0) {
+      this._drawSnow(ctx);
+    }
+
+    if (this.level.nightTorch && this.player) {
+      this._drawNightTorch(ctx, w, h);
     }
 
     ctx.restore();
@@ -919,6 +951,17 @@ export class GameEngine {
         break;
       }
     }
+
+    // Decoy trail clue check
+    if (this.decoyPrints.length > 0 && this.decoyWarnCooldown <= 0) {
+      for (const dp of this.decoyPrints) {
+        if (Math.hypot(this.player.x - dp.x, this.player.y - dp.y) <= triggerDist) {
+          this.decoyWarnCooldown = 2.6;
+          this.ui.showToast('Decoy bird trail! Check the Field Guide — not a bear or fox print.', true);
+          break;
+        }
+      }
+    }
   }
 
   submitIdentification(animalId, destType) {
@@ -936,6 +979,8 @@ export class GameEngine {
         this.trailIndex += 1;
         this.trailPrints = this._buildSequentialTrail(this.level, this.trailIndex);
         this.nextPrintIndex = 0;
+        this.trailElapsed = 0;
+        this.fadeStartedShown = false;
         this.lastFrameAt = performance.now();
         this.accumulator = 0;
         this.state = 'playing';
@@ -1036,5 +1081,123 @@ export class GameEngine {
       ctx.setLineDash([]);
       ctx.restore();
     }
+  }
+
+  _buildDecoyTrail(level) {
+    const decoy = level.decoyTrail;
+    if (!decoy || !Array.isArray(decoy.prints)) return [];
+    const printType = SPECIES_CATALOG[decoy.animal]?.printType || 'bird';
+    return decoy.prints.map((pt, idx) => {
+      const nextPt = decoy.prints[idx + 1];
+      const prevPt = decoy.prints[idx - 1];
+      const angle = nextPt
+        ? Math.atan2(nextPt.y - pt.y, nextPt.x - pt.x)
+        : prevPt
+          ? Math.atan2(pt.y - prevPt.y, pt.x - prevPt.x)
+          : 0;
+      return {
+        index: idx,
+        x: pt.x,
+        y: pt.y,
+        angle,
+        printType,
+        collected: false,
+      };
+    });
+  }
+
+  _drawDecoyTrail(ctx, palette) {
+    if (!this.decoyPrints.length) return;
+    for (const dp of this.decoyPrints) {
+      drawFootprint(ctx, dp, palette);
+    }
+  }
+
+  _createSnowflakes(count) {
+    const flakes = [];
+    for (let i = 0; i < count; i++) {
+      flakes.push({
+        x: Math.random() * this.logicalWidth,
+        y: Math.random() * this.logicalHeight,
+        r: 1.4 + Math.random() * 2.4,
+        vy: 26 + Math.random() * 34,
+        vx: -12 + Math.random() * 24,
+      });
+    }
+    return flakes;
+  }
+
+  _updateSnowAndFadingPrints(dt) {
+    for (const f of this.snowflakes) {
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      if (f.y > this.logicalHeight + 4) {
+        f.y = -4;
+        f.x = Math.random() * this.logicalWidth;
+      }
+      if (f.x < -4) f.x = this.logicalWidth + 4;
+      if (f.x > this.logicalWidth + 4) f.x = -4;
+    }
+
+    const fadeDelay = this.level.fadeDelay || 8;
+    const minAlpha = this.level.minPrintAlpha ?? 0.28;
+
+    if (this.trailElapsed >= fadeDelay && !this.fadeStartedShown) {
+      this.fadeStartedShown = true;
+      this.ui.showToast('Snow is covering older prints — follow the trail!', true);
+    }
+
+    if (this.trailElapsed >= fadeDelay) {
+      const over = this.trailElapsed - fadeDelay;
+      const total = Math.max(1, this.trailPrints.length);
+      this.trailPrints.forEach((p, idx) => {
+        // Older (earlier) prints fade sooner, but never below minAlpha
+        const ageFactor = Math.max(0.2, 1 - idx / total);
+        const fade = Math.max(minAlpha, 1 - over * 0.055 * ageFactor);
+        p.fadeAlpha = fade;
+      });
+    }
+  }
+
+  _drawSnow(ctx) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(240, 248, 255, 0.72)';
+    for (const f of this.snowflakes) {
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawNightTorch(ctx, w, h) {
+    const px = this.player.x;
+    const py = this.player.y;
+    const radius = this.level.torchRadius || 175;
+
+    ctx.save();
+    // Darkness veil with a soft warm torch cutout around the ranger
+    const grad = ctx.createRadialGradient(px, py, radius * 0.25, px, py, radius);
+    grad.addColorStop(0, 'rgba(255, 224, 150, 0.05)');
+    grad.addColorStop(0.55, 'rgba(10, 14, 24, 0.35)');
+    grad.addColorStop(1, 'rgba(4, 7, 14, 0.80)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle visibility rings on hazards so players can spot & react to them in the dark
+    for (const hz of this.hazardManager?.hazards || []) {
+      const dist = Math.hypot(hz.x - px, hz.y - py);
+      if (dist > radius * 0.85) {
+        ctx.save();
+        ctx.strokeStyle = hz.type === 'snake' ? 'rgba(255, 95, 95, 0.55)' : 'rgba(210, 170, 120, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(hz.x, hz.y, hz.r + 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
   }
 }
