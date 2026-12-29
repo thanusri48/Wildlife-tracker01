@@ -15,7 +15,7 @@ export const LEVELS = [
     timeLimit: 150,
     targetCount: 4,
     playerSpawn: { x: 90, y: 290, r: 28 },
-    speciesPool: ['deer', 'fox', 'owl'],
+    speciesPool: ['deer', 'fox', 'bear', 'owl'],
     groundPatches: [
       { x: 180, y: 120, rx: 85, ry: 48, kind: 'moss' },
       { x: 480, y: 270, rx: 110, ry: 62, kind: 'dirt' },

@@ -1,5 +1,5 @@
 import { LEVELS } from './levels.js';
-import { Player, WildlifeEntity } from './entities.js';
+import { Player, WildlifeEntity, drawFootprint } from './entities.js';
 import { HazardManager } from './hazards.js';
 
 const LOGICAL_WIDTH = 960;
@@ -459,16 +459,7 @@ export class GameEngine {
 
     // Tracks
     for (const t of this.tracks) {
-      ctx.save();
-      ctx.translate(t.x, t.y);
-      ctx.rotate(t.angle);
-      ctx.globalAlpha = Math.max(0.12, t.life / t.maxLife) * 0.8;
-      ctx.fillStyle = palette.track;
-      ctx.beginPath();
-      ctx.ellipse(-3, -3, 3.2, 2, 0, 0, Math.PI * 2);
-      ctx.ellipse(3, 3, 3.2, 2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      drawFootprint(ctx, t, palette);
     }
 
     // Hazards

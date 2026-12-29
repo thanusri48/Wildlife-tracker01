@@ -1,7 +1,8 @@
 export const SPECIES_CATALOG = {
   deer: {
     id: 'deer',
-    name: 'Forest Deer',
+    name: 'White-tailed Deer',
+    printType: 'deer',
     points: 120,
     speed: 62,
     fleeSpeed: 165,
@@ -9,11 +10,12 @@ export const SPECIES_CATALOG = {
     scanRadius: 88,
     color: '#c98a52',
     accent: '#f0d8b8',
-    notes: 'Keen hearing; crouch in tall grass to approach within scanner range.',
+    notes: 'Leaves a crisp split-hoof print; crouch in tall grass to approach.',
   },
   fox: {
     id: 'fox',
     name: 'Red Fox',
+    printType: 'fox',
     points: 150,
     speed: 78,
     fleeSpeed: 185,
@@ -21,11 +23,25 @@ export const SPECIES_CATALOG = {
     scanRadius: 85,
     color: '#d95d2b',
     accent: '#fff2e6',
-    notes: 'Quick and curious, darts away rapidly if startled.',
+    notes: 'Leaves narrow 4-toed prints with no claws; quick and wary.',
+  },
+  bear: {
+    id: 'bear',
+    name: 'Black Bear',
+    printType: 'bear',
+    points: 220,
+    speed: 56,
+    fleeSpeed: 160,
+    detectRadius: 132,
+    scanRadius: 92,
+    color: '#2d3138',
+    accent: '#7a6855',
+    notes: 'Leaves a wide pad print with 5 clawed toes. Keep a steady distance.',
   },
   owl: {
     id: 'owl',
     name: 'Great Horned Owl',
+    printType: 'bird',
     points: 180,
     speed: 44,
     fleeSpeed: 155,
@@ -38,6 +54,7 @@ export const SPECIES_CATALOG = {
   gazelle: {
     id: 'gazelle',
     name: 'Plains Gazelle',
+    printType: 'deer',
     points: 170,
     speed: 84,
     fleeSpeed: 205,
@@ -50,6 +67,7 @@ export const SPECIES_CATALOG = {
   hawk: {
     id: 'hawk',
     name: 'Crested Hawk',
+    printType: 'bird',
     points: 200,
     speed: 72,
     fleeSpeed: 190,
@@ -62,6 +80,7 @@ export const SPECIES_CATALOG = {
   heron: {
     id: 'heron',
     name: 'Marsh Heron',
+    printType: 'bird',
     points: 210,
     speed: 52,
     fleeSpeed: 170,
@@ -74,6 +93,7 @@ export const SPECIES_CATALOG = {
   wolf: {
     id: 'wolf',
     name: 'Timber Wolf',
+    printType: 'fox',
     points: 240,
     speed: 76,
     fleeSpeed: 195,
@@ -288,7 +308,9 @@ export class WildlifeEntity {
     this.angle = Math.random() * Math.PI * 2;
     this.stateTimer = 1 + Math.random() * 2;
     this.alertProgress = 0;
-    this.trackTimer = 0.4;
+    this.distanceSinceTrack = 0;
+    this.trackSpacing = 28;
+    this.stepSide = 1;
     this.scanned = false;
   }
 
@@ -337,6 +359,8 @@ export class WildlifeEntity {
     }
 
     if (speed > 0) {
+      const prevX = this.x;
+      const prevY = this.y;
       const nx = this.x + Math.cos(this.angle) * speed * dt;
       const ny = this.y + Math.sin(this.angle) * speed * dt;
 
@@ -362,17 +386,28 @@ export class WildlifeEntity {
         }
       }
 
-      this.trackTimer -= dt;
-      if (this.trackTimer <= 0) {
-        this.trackTimer = this.state === 'flee' ? 0.25 : 0.65;
-        tracks.push({
-          x: this.x,
-          y: this.y,
-          angle: this.angle,
-          life: 14,
-          maxLife: 14,
-          speciesName: this.species.name,
-        });
+      const stepDx = this.x - prevX;
+      const stepDy = this.y - prevY;
+      const stepDist = Math.hypot(stepDx, stepDy);
+      if (stepDist > 0.01) {
+        const travelAngle = Math.atan2(stepDy, stepDx);
+        this.distanceSinceTrack += stepDist;
+        while (this.distanceSinceTrack >= this.trackSpacing) {
+          this.distanceSinceTrack -= this.trackSpacing;
+          const lateral = 3.5 * this.stepSide;
+          this.stepSide *= -1;
+          const perpX = -Math.sin(travelAngle) * lateral;
+          const perpY = Math.cos(travelAngle) * lateral;
+          tracks.push({
+            x: this.x + perpX,
+            y: this.y + perpY,
+            angle: travelAngle,
+            printType: this.species.printType || 'deer',
+            life: 16,
+            maxLife: 16,
+            speciesName: this.species.name,
+          });
+        }
       }
     }
 
@@ -422,4 +457,106 @@ export class WildlifeEntity {
       ctx.restore();
     }
   }
+}
+
+export function drawFootprint(ctx, track, palette) {
+  ctx.save();
+  ctx.translate(track.x, track.y);
+  ctx.rotate(track.angle);
+  ctx.globalAlpha = Math.max(0.18, track.life / track.maxLife) * 0.88;
+
+  const fill = palette.track || '#e8dec2';
+  const outline = 'rgba(12, 18, 14, 0.9)';
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 1.25;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  const type = track.printType || 'deer';
+
+  if (type === 'fox') {
+    // Red Fox: small heel pad + 4 narrow toes, NO claws
+    ctx.beginPath();
+    ctx.moveTo(-6, 0);
+    ctx.quadraticCurveTo(-3, -3.2, 0, -2);
+    ctx.quadraticCurveTo(-1, 0, 0, 2);
+    ctx.quadraticCurveTo(-3, 3.2, -6, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const foxToes = [
+      [2.2, -4.6, -0.22],
+      [5.4, -1.8, -0.06],
+      [5.4, 1.8, 0.06],
+      [2.2, 4.6, 0.22],
+    ];
+    for (const [tx, ty, rot] of foxToes) {
+      ctx.beginPath();
+      ctx.ellipse(tx, ty, 2.7, 1.15, rot, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (type === 'bear') {
+    // Black Bear: wide broad pad + 5 toes + 5 sharp claws
+    ctx.beginPath();
+    ctx.ellipse(-3.5, 0, 4.2, 7.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const bearToes = [
+      [2.5, -6.8, -0.35],
+      [4.8, -3.5, -0.15],
+      [5.8, 0, 0],
+      [4.8, 3.5, 0.15],
+      [2.5, 6.8, 0.35],
+    ];
+    for (const [tx, ty, rot] of bearToes) {
+      ctx.beginPath();
+      ctx.ellipse(tx, ty, 2.2, 1.55, rot, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Claw extending forward from each toe
+      const cx = tx + Math.cos(rot) * 2.2;
+      const cy = ty + Math.sin(rot) * 2.2;
+      const tipX = cx + Math.cos(rot) * 3.0;
+      const tipY = cy + Math.sin(rot) * 3.0;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+    }
+  } else if (type === 'bird') {
+    // Bird: 3 slender forward toes + 1 rear hallux
+    const rays = [
+      [7, 0],
+      [5.5, -4.5],
+      [5.5, 4.5],
+      [-4.5, 0],
+    ];
+    ctx.lineWidth = 1.8;
+    for (const [rx, ry] of rays) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(rx, ry);
+      ctx.strokeStyle = outline;
+      ctx.stroke();
+    }
+  } else {
+    // White-tailed Deer: distinct split hoof (two symmetrical pointed halves)
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(6.8, side * 1.1);
+      ctx.quadraticCurveTo(1.5, side * 5.2, -5.2, side * 3.4);
+      ctx.quadraticCurveTo(-6.2, side * 1.8, -4.5, side * 1.0);
+      ctx.lineTo(6.8, side * 1.1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
 }
