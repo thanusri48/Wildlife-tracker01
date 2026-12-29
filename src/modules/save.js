@@ -6,7 +6,7 @@ const DEFAULT_SAVE = {
   discoveredSpecies: {},
   settings: {
     muted: false,
-    themeMode: 'natural',
+    themeMode: 'forest',
     difficulty: 'normal',
   },
 };
@@ -30,7 +30,7 @@ export class SaveManager {
             : {},
         settings: {
           muted: Boolean(parsed.settings?.muted),
-          themeMode: parsed.settings?.themeMode || 'natural',
+          themeMode: parsed.settings?.themeMode || 'forest',
           difficulty: parsed.settings?.difficulty || 'normal',
         },
       };

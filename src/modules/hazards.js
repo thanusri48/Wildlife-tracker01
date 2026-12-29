@@ -1,6 +1,7 @@
 export class HazardManager {
-  constructor(levelHazards = []) {
+  constructor(levelHazards = [], speedMultiplier = 1) {
     this.warnedMud = false;
+    this.speedMultiplier = speedMultiplier;
     this.hazards = levelHazards.map((h, idx) => ({
       ...h,
       id: idx,
@@ -23,7 +24,7 @@ export class HazardManager {
       h.animPhase += dt * 6;
 
       if (h.type === 'boar') {
-        h.angle += dt * 1.35;
+        h.angle += dt * 1.35 * this.speedMultiplier;
         const radius = h.patrolRadius || 80;
         h.x = Math.max(24, Math.min(bounds.width - 24, h.originX + Math.cos(h.angle) * radius));
         h.y = Math.max(24, Math.min(bounds.height - 24, h.originY + Math.sin(h.angle * 0.8) * radius * 0.7));
@@ -32,7 +33,7 @@ export class HazardManager {
         const dx = target.x - h.x;
         const dy = target.y - h.y;
         const d = Math.hypot(dx, dy);
-        const speed = h.speed || 95;
+        const speed = (h.speed || 95) * this.speedMultiplier;
         if (d <= speed * dt + 1) {
           h.x = target.x;
           h.y = target.y;

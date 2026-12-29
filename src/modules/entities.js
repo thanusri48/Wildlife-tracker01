@@ -494,10 +494,10 @@ export function drawFootprint(ctx, track, palette) {
   ctx.globalAlpha = track.collected ? Math.min(0.35, baseAlpha) : baseAlpha;
 
   const fill = palette.track || '#e8dec2';
-  const outline = 'rgba(12, 18, 14, 0.9)';
+  const outline = palette.trackOutline || 'rgba(12, 18, 14, 0.92)';
   ctx.fillStyle = fill;
   ctx.strokeStyle = outline;
-  ctx.lineWidth = 1.25;
+  ctx.lineWidth = 1.45;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 

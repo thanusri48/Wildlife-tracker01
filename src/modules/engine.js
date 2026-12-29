@@ -162,11 +162,9 @@ export class GameEngine {
 
     const diff = this.save.getSettings().difficulty || 'normal';
     const timeMult = diff === 'easy' ? 1.3 : diff === 'hard' ? 0.75 : 1.0;
-    const maxHearts = diff === 'easy' ? 4 : diff === 'hard' ? 2 : 3;
-    this.player.maxHearts = maxHearts;
-    this.player.hearts = maxHearts;
+    const hazardSpeedMult = diff === 'easy' ? 0.75 : diff === 'hard' ? 1.35 : 1.0;
 
-    this.hazardManager = new HazardManager(this.level.hazards);
+    this.hazardManager = new HazardManager(this.level.hazards, hazardSpeedMult);
     this.tracks = [];
     this.pulses = [];
     this.score = 0;
@@ -608,7 +606,7 @@ export class GameEngine {
         ctx.arc(0, -obs.r * 0.28, obs.r * 0.78, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = palette.tallGrass;
+        ctx.fillStyle = palette.bushHighlight || palette.tallGrass;
         ctx.beginPath();
         ctx.arc(0, -2, obs.r * 0.45, 0, Math.PI * 2);
         ctx.fill();
@@ -815,16 +813,17 @@ export class GameEngine {
   }
 
   _drawMapLabel(ctx, text, x, y, color) {
+    const palette = this.themes.getBiomePalette();
     ctx.font = '600 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const padX = 7;
     const textW = ctx.measureText(text).width;
-    ctx.fillStyle = 'rgba(10, 18, 14, 0.8)';
+    ctx.fillStyle = palette.labelBg || 'rgba(10, 18, 14, 0.86)';
     ctx.beginPath();
     ctx.roundRect(x - textW / 2 - padX, y - 9, textW + padX * 2, 18, 9);
     ctx.fill();
-    ctx.fillStyle = color;
+    ctx.fillStyle = color || palette.labelText || '#eef5ee';
     ctx.fillText(text, x, y);
   }
 
