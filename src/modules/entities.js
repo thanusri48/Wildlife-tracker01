@@ -91,63 +91,98 @@ export class Player {
     this.y = y;
     this.r = 14;
     this.baseSpeed = 148;
+    this.sprintSpeed = 232;
     this.stealthSpeed = 88;
     this.stamina = 100;
     this.health = 100;
+    this.sprinting = false;
     this.stealth = false;
     this.inGrass = false;
     this.slowTimer = 0;
     this.invulnTimer = 0;
     this.facing = 0;
+    this.walkCycle = 0;
+    this.isMoving = false;
     this.scanCooldown = 0;
     this.pingCooldown = 0;
   }
 
-  update(dt, moveVec, isStealth, bounds, obstacles) {
+  update(dt, moveVec, controls, bounds, obstacles) {
+    const wantSprint = typeof controls === 'object' ? Boolean(controls.sprint) : false;
+    const wantStealth = typeof controls === 'object' ? Boolean(controls.stealth) : Boolean(controls);
+
     this.invulnTimer = Math.max(0, this.invulnTimer - dt);
     this.slowTimer = Math.max(0, this.slowTimer - dt);
     this.scanCooldown = Math.max(0, this.scanCooldown - dt);
     this.pingCooldown = Math.max(0, this.pingCooldown - dt);
 
     const moving = Math.hypot(moveVec.x, moveVec.y) > 0.05;
-    this.stealth = Boolean(isStealth && this.stamina > 2);
+    this.isMoving = moving;
 
-    if (this.stealth && moving) {
-      this.stamina = Math.max(0, this.stamina - 18 * dt);
+    this.stealth = Boolean(wantStealth && !wantSprint);
+    this.sprinting = Boolean(wantSprint && moving && this.stamina > 1 && !this.stealth);
+
+    if (this.sprinting) {
+      this.stamina = Math.max(0, this.stamina - 24 * dt);
+      if (this.stamina <= 0.5) {
+        this.sprinting = false;
+      }
     } else {
-      this.stamina = Math.min(100, this.stamina + (moving ? 10 : 22) * dt);
+      this.stamina = Math.min(100, this.stamina + (moving ? 12 : 24) * dt);
     }
 
-    let speed = this.stealth ? this.stealthSpeed : this.baseSpeed;
+    let speed = this.baseSpeed;
+    if (this.sprinting) {
+      speed = this.sprintSpeed;
+    } else if (this.stealth) {
+      speed = this.stealthSpeed;
+    }
     if (this.slowTimer > 0) speed *= 0.55;
 
     if (moving) {
       this.facing = Math.atan2(moveVec.y, moveVec.x);
+      this.walkCycle += dt * (speed / 16);
       const nextX = this.x + moveVec.x * speed * dt;
       const nextY = this.y + moveVec.y * speed * dt;
       this._moveWithCollisions(nextX, nextY, bounds, obstacles);
+    } else {
+      this.walkCycle *= Math.max(0, 1 - dt * 12);
+      if (Math.abs(this.walkCycle) < 0.02) this.walkCycle = 0;
     }
     return moving;
   }
 
   _moveWithCollisions(nextX, nextY, bounds, obstacles) {
-    let x = Math.max(this.r + 6, Math.min(bounds.width - this.r - 6, nextX));
-    let y = Math.max(this.r + 6, Math.min(bounds.height - this.r - 6, nextY));
+    const margin = this.r + 6;
+    const minX = margin;
+    const maxX = bounds.width - margin;
+    const minY = margin;
+    const maxY = bounds.height - margin;
 
-    for (const obs of obstacles) {
-      const dx = x - obs.x;
-      const dy = y - obs.y;
-      const dist = Math.hypot(dx, dy);
-      const minDist = this.r + obs.r;
-      if (dist < minDist && dist > 0.001) {
-        const push = minDist - dist;
-        x += (dx / dist) * push;
-        y += (dy / dist) * push;
+    let x = Math.max(minX, Math.min(maxX, nextX));
+    let y = Math.max(minY, Math.min(maxY, nextY));
+
+    // Multiple relaxation passes ensure smooth tangential sliding around rocks,
+    // bushes, trees, and map boundaries without snagging.
+    for (let pass = 0; pass < 3; pass++) {
+      for (const obs of obstacles) {
+        const dx = x - obs.x;
+        const dy = y - obs.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = this.r + obs.r;
+        if (dist < minDist) {
+          const nx = dist > 0.0001 ? dx / dist : 1;
+          const ny = dist > 0.0001 ? dy / dist : 0;
+          x = obs.x + nx * minDist;
+          y = obs.y + ny * minDist;
+        }
       }
+      x = Math.max(minX, Math.min(maxX, x));
+      y = Math.max(minY, Math.min(maxY, y));
     }
 
-    this.x = Math.max(this.r + 6, Math.min(bounds.width - this.r - 6, x));
-    this.y = Math.max(this.r + 6, Math.min(bounds.height - this.r - 6, y));
+    this.x = x;
+    this.y = y;
   }
 
   damage(amount) {
@@ -165,7 +200,7 @@ export class Player {
       ctx.globalAlpha = 0.5;
     }
 
-    // Stealth aura
+    // Stealth / grass concealment ring
     if (this.stealth || this.inGrass) {
       ctx.beginPath();
       ctx.arc(0, 0, this.r + 6, 0, Math.PI * 2);
@@ -176,17 +211,66 @@ export class Player {
       ctx.setLineDash([]);
     }
 
-    // Body
-    ctx.rotate(this.facing);
-    ctx.fillStyle = themeConfig.playerColor;
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
     ctx.beginPath();
-    ctx.arc(0, 0, this.stealth ? this.r * 0.86 : this.r, 0, Math.PI * 2);
+    ctx.ellipse(0, 4, this.r * 0.95, this.r * 0.72, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Ranger hat / direction visor
-    ctx.fillStyle = '#1b2b21';
+    ctx.rotate(this.facing);
+    const scale = this.stealth ? 0.88 : 1;
+    ctx.scale(scale, scale);
+
+    const stride = this.isMoving ? Math.sin(this.walkCycle) * (this.sprinting ? 6.5 : 4.5) : 0;
+    const armSwing = -stride * 0.75;
+
+    // Animated boots
+    ctx.fillStyle = '#3b281c';
     ctx.beginPath();
-    ctx.arc(5, 0, 5.5, 0, Math.PI * 2);
+    ctx.ellipse(stride, -7, 5, 3.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(-stride, 7, 5, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Field backpack
+    ctx.fillStyle = '#355e3b';
+    ctx.beginPath();
+    ctx.roundRect(-13, -7, 7, 14, 3);
+    ctx.fill();
+
+    // Animated arms
+    ctx.fillStyle = themeConfig.playerColor;
+    ctx.beginPath();
+    ctx.ellipse(armSwing, -10, 4.5, 2.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(-armSwing, 10, 4.5, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Scanner in right hand
+    ctx.fillStyle = '#8ce99a';
+    ctx.fillRect(-armSwing + 2, 8.5, 3.5, 3);
+
+    // Ranger torso / vest
+    ctx.fillStyle = themeConfig.playerColor;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 10, 9.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ranger hat brim
+    ctx.fillStyle = '#6e4e2e';
+    ctx.beginPath();
+    ctx.arc(2, 0, 9.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hatband
+    ctx.strokeStyle = '#243829';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(2, 0, 6.2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Hat crown
+    ctx.fillStyle = '#8a623a';
+    ctx.beginPath();
+    ctx.arc(2, 0, 5.4, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();

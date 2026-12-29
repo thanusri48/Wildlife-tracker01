@@ -262,7 +262,10 @@ export class GameEngine {
     const moving = this.player.update(
       dt,
       moveVec,
-      this.input.isStealthHeld(),
+      {
+        sprint: this.input.isSprintHeld(),
+        stealth: this.input.isStealthHeld(),
+      },
       bounds,
       this.level.obstacles
     );
@@ -474,6 +477,18 @@ export class GameEngine {
         ctx.fillStyle = palette.treeCrown;
         ctx.beginPath();
         ctx.arc(0, -2, obs.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (obs.type === 'bush') {
+        ctx.fillStyle = palette.treeCrown;
+        ctx.beginPath();
+        ctx.arc(-obs.r * 0.32, 2, obs.r * 0.72, 0, Math.PI * 2);
+        ctx.arc(obs.r * 0.32, 2, obs.r * 0.72, 0, Math.PI * 2);
+        ctx.arc(0, -obs.r * 0.28, obs.r * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = palette.tallGrass;
+        ctx.beginPath();
+        ctx.arc(0, -2, obs.r * 0.45, 0, Math.PI * 2);
         ctx.fill();
       } else {
         ctx.fillStyle = palette.rock;

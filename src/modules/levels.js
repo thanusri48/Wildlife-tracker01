@@ -18,6 +18,8 @@ export const LEVELS = [
       { type: 'rock', x: 370, y: 310, r: 24 },
       { type: 'rock', x: 560, y: 370, r: 26 },
       { type: 'rock', x: 810, y: 260, r: 24 },
+      { type: 'bush', x: 185, y: 185, r: 22 },
+      { type: 'bush', x: 530, y: 270, r: 24 },
     ],
     grassPatches: [
       { x: 170, y: 240, w: 120, h: 90 },

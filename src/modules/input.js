@@ -138,15 +138,19 @@ export class InputHandler {
     }
 
     const len = Math.hypot(dx, dy);
-    if (len > 1) {
+    if (len > 0) {
       dx /= len;
       dy /= len;
     }
     return { x: dx, y: dy };
   }
 
+  isSprintHeld() {
+    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+  }
+
   isStealthHeld() {
-    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.virtualStealth;
+    return this.keys.has('KeyC') || this.keys.has('ControlLeft') || this.virtualStealth;
   }
 
   consumeScanPressed() {
