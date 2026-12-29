@@ -44,6 +44,7 @@ export class GameEngine {
     this.score = 0;
     this.trackedCount = 0;
     this.timeLeft = 0;
+    this.hasMovedInLevel = false;
     this.lastFrameAt = 0;
     this.accumulator = 0;
 
@@ -158,6 +159,7 @@ export class GameEngine {
     this.score = 0;
     this.trackedCount = 0;
     this.timeLeft = this.level.timeLimit;
+    this.hasMovedInLevel = false;
     this.pausedByJournal = false;
     this.accumulator = 0;
     this.lastFrameAt = performance.now();
@@ -300,6 +302,7 @@ export class GameEngine {
       this.level.obstacles
     );
     if (moving) {
+      this.hasMovedInLevel = true;
       this.audio.playStep(this.player.stealth || this.player.inGrass);
     }
 
@@ -474,6 +477,22 @@ export class GameEngine {
       stamina: this.player ? this.player.stamina : 100,
       health: this.player ? this.player.health : 100,
     });
+    this.ui.setTutorialHint(this._getTutorialHint());
+  }
+
+  _getTutorialHint() {
+    if (!this.level?.isTutorial) return '';
+    if (this.state === 'identifying') {
+      return 'Hint: Open the Field Guide (G or Guide button) to match the split-hoof print and destination.';
+    }
+    if (this.state !== 'playing') return '';
+    if (!this.hasMovedInLevel) {
+      return 'Hint 1/3 — Move: Use WASD or Arrow keys to walk (hold Shift to sprint).';
+    }
+    if (this.nextPrintIndex === 0) {
+      return 'Hint 2/3 — Follow Prints: Step onto the glowing START print, then follow each print in order.';
+    }
+    return 'Hint 3/3 — Field Guide: Keep following the prints, and press G or click Guide anytime to check print clues.';
   }
 
   render() {

@@ -7,15 +7,16 @@ export const DESTINATION_META = {
 
 export const LEVELS = [
   {
-    id: 'whispering-pines',
-    name: 'Whispering Pines',
+    id: 'first-tracks',
+    name: 'First Tracks',
     biome: 'forest',
-    subtitle: 'Temperate Woodland',
-    description: 'Track forest deer, red foxes, and great horned owls among dense pines.',
-    timeLimit: 150,
-    targetCount: 4,
+    subtitle: 'Tutorial Reserve',
+    description: 'Follow one short White-tailed Deer trail to the Water Hole. No hazards here!',
+    isTutorial: true,
+    timeLimit: 240,
+    targetCount: 1,
     playerSpawn: { x: 90, y: 290, r: 28 },
-    speciesPool: ['deer', 'fox', 'bear', 'owl'],
+    speciesPool: ['deer'],
     groundPatches: [
       { x: 180, y: 120, rx: 85, ry: 48, kind: 'moss' },
       { x: 480, y: 270, rx: 110, ry: 62, kind: 'dirt' },
@@ -23,48 +24,25 @@ export const LEVELS = [
       { x: 310, y: 470, rx: 80, ry: 42, kind: 'dirt' },
     ],
     destinations: [
-      { type: 'water_hole', label: 'Water Hole', x: 250, y: 105, r: 44 },
+      { type: 'water_hole', label: 'Water Hole', x: 265, y: 105, r: 44 },
       { type: 'den', label: 'Den', x: 790, y: 120, r: 38 },
       { type: 'feeding_ground', label: 'Feeding Ground', x: 490, y: 485, r: 44 },
       { type: 'nest', label: 'Nest', x: 815, y: 455, r: 34 },
     ],
     trails: [
       {
-        animal: 'fox',
+        animal: 'deer',
         destination: 'water_hole',
         prints: [
-          { x: 118, y: 245 },
-          { x: 142, y: 205 },
-          { x: 168, y: 168 },
-          { x: 195, y: 142 },
-          { x: 215, y: 122 },
-        ],
-      },
-      {
-        animal: 'deer',
-        destination: 'den',
-        prints: [
-          { x: 315, y: 125 },
-          { x: 410, y: 120 },
-          { x: 505, y: 145 },
-          { x: 605, y: 115 },
-          { x: 715, y: 120 },
-        ],
-      },
-      {
-        animal: 'bear',
-        destination: 'feeding_ground',
-        prints: [
-          { x: 745, y: 175 },
-          { x: 700, y: 255 },
-          { x: 650, y: 335 },
-          { x: 590, y: 410 },
-          { x: 530, y: 460 },
+          { x: 125, y: 245 },
+          { x: 158, y: 205 },
+          { x: 192, y: 165 },
+          { x: 224, y: 132 },
         ],
       },
     ],
     obstacles: [
-      { type: 'tree', x: 195, y: 215, r: 28 },
+      { type: 'tree', x: 215, y: 235, r: 28 },
       { type: 'tree', x: 330, y: 390, r: 30 },
       { type: 'tree', x: 465, y: 195, r: 32 },
       { type: 'tree', x: 645, y: 145, r: 28 },
@@ -81,11 +59,7 @@ export const LEVELS = [
       { x: 565, y: 395, w: 135, h: 85 },
       { x: 715, y: 205, w: 125, h: 85 },
     ],
-    hazards: [
-      { type: 'briar', x: 325, y: 195, r: 32 },
-      { type: 'briar', x: 635, y: 255, r: 34 },
-      { type: 'snare', x: 470, y: 345, r: 16 },
-    ],
+    hazards: [],
   },
   {
     id: 'sunlit-savanna',

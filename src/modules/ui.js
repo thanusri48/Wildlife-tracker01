@@ -20,6 +20,7 @@ export class UIManager {
       stamina: document.getElementById('hud-stamina'),
       health: document.getElementById('hud-health'),
       toastContainer: document.getElementById('toast-container'),
+      tutorialHint: document.getElementById('tutorial-hint'),
       homeOverlay: document.getElementById('overlay-home'),
       pauseOverlay: document.getElementById('overlay-pause'),
       levelCompleteOverlay: document.getElementById('overlay-level-complete'),
@@ -533,6 +534,17 @@ export class UIManager {
       `;
       this.els.journalList.appendChild(card);
     });
+  }
+
+  setTutorialHint(text) {
+    if (!this.els.tutorialHint) return;
+    if (!text) {
+      this.els.tutorialHint.classList.add('hidden');
+      this.els.tutorialHint.textContent = '';
+    } else {
+      this.els.tutorialHint.textContent = text;
+      this.els.tutorialHint.classList.remove('hidden');
+    }
   }
 
   showToast(message, isWarn = false) {
