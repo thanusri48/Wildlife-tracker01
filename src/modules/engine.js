@@ -42,6 +42,7 @@ export class GameEngine {
     this._bindLifecycle();
     this._bindResize();
     this.ui.showStateOverlay(this.state);
+    this._syncHud();
   }
 
   _bindLifecycle() {
@@ -400,6 +401,8 @@ export class GameEngine {
   _syncHud() {
     this.ui.updateHud({
       biomeName: this.level.name,
+      biomeDesc: this.level.description,
+      destinations: this.level.destinations || [],
       tracked: this.trackedCount,
       targetCount: this.level.targetCount,
       score: this.score,
@@ -439,6 +442,9 @@ export class GameEngine {
       ctx.stroke();
     }
 
+    // Ground terrain patches
+    this._drawGroundPatches(ctx, palette);
+
     // Tall grass patches
     for (const g of this.level.grassPatches) {
       ctx.fillStyle = palette.tallGrass;
@@ -446,6 +452,10 @@ export class GameEngine {
       ctx.roundRect(g.x, g.y, g.w, g.h, 14);
       ctx.fill();
     }
+
+    // Start point & 4 labelled destinations
+    this._drawStartPoint(ctx, this.level.playerSpawn);
+    this._drawDestinations(ctx, this.level.destinations || []);
 
     // Tracks
     for (const t of this.tracks) {
@@ -526,5 +536,175 @@ export class GameEngine {
     }
 
     ctx.restore();
+  }
+
+  _drawGroundPatches(ctx, palette) {
+    const patches = this.level.groundPatches || [];
+    for (const p of patches) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      if (p.kind === 'moss') {
+        ctx.fillStyle = 'rgba(58, 120, 74, 0.28)';
+      } else if (p.kind === 'sand') {
+        ctx.fillStyle = 'rgba(214, 182, 114, 0.26)';
+      } else {
+        ctx.fillStyle = 'rgba(110, 82, 54, 0.26)';
+      }
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = palette.groundAccent;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  _drawStartPoint(ctx, spawn) {
+    ctx.save();
+    ctx.translate(spawn.x, spawn.y);
+
+    // Trailhead clearing ring
+    ctx.fillStyle = 'rgba(244, 185, 66, 0.16)';
+    ctx.beginPath();
+    ctx.arc(0, 0, spawn.r || 28, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#f4b942';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Compass diamond marker
+    ctx.fillStyle = '#f4b942';
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    ctx.lineTo(7, 0);
+    ctx.lineTo(0, 10);
+    ctx.lineTo(-7, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    this._drawMapLabel(ctx, 'START', 0, (spawn.r || 28) + 14, '#f4b942');
+    ctx.restore();
+  }
+
+  _drawDestinations(ctx, destinations) {
+    for (const d of destinations) {
+      ctx.save();
+      ctx.translate(d.x, d.y);
+
+      if (d.type === 'water_hole') {
+        // Sandy bank
+        ctx.fillStyle = '#9e8b66';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, d.r, d.r * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Water body
+        ctx.fillStyle = '#2c7da0';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, d.r * 0.82, d.r * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Shimmer ripple
+        ctx.strokeStyle = 'rgba(190, 238, 255, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(-6, -3, d.r * 0.35, d.r * 0.18, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Lily pad
+        ctx.fillStyle = '#52b788';
+        ctx.beginPath();
+        ctx.arc(12, 6, 5.5, 0.3, Math.PI * 1.9);
+        ctx.lineTo(12, 6);
+        ctx.fill();
+      } else if (d.type === 'den') {
+        // Rocky earth mound
+        ctx.fillStyle = '#6d5848';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, d.r * 0.92, d.r * 0.68, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Upper ridge
+        ctx.fillStyle = '#826b58';
+        ctx.beginPath();
+        ctx.arc(0, -4, d.r * 0.68, Math.PI, 0);
+        ctx.fill();
+        // Dark cave entrance
+        ctx.fillStyle = '#1d1612';
+        ctx.beginPath();
+        ctx.ellipse(0, 6, d.r * 0.44, d.r * 0.34, 0, Math.PI, 0);
+        ctx.lineTo(d.r * 0.44, 14);
+        ctx.lineTo(-d.r * 0.44, 14);
+        ctx.closePath();
+        ctx.fill();
+        // Stones
+        ctx.fillStyle = '#9aa5a0';
+        ctx.beginPath();
+        ctx.arc(-18, 12, 5, 0, Math.PI * 2);
+        ctx.arc(19, 10, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (d.type === 'feeding_ground') {
+        // Forage clearing
+        ctx.fillStyle = 'rgba(123, 201, 111, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, d.r, d.r * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(146, 224, 134, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        // Scattered berries / acorns
+        const spots = [
+          [-14, -6, '#e76f51'],
+          [10, -9, '#f4a261'],
+          [-6, 9, '#e9c46a'],
+          [16, 7, '#e76f51'],
+          [0, -1, '#a7c957'],
+        ];
+        for (const [sx, sy, col] of spots) {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (d.type === 'nest') {
+        // Woven twig ring
+        ctx.fillStyle = '#7f5539';
+        ctx.beginPath();
+        ctx.arc(0, 0, d.r * 0.74, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#b08968';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        // Inner moss cup
+        ctx.fillStyle = '#4a3222';
+        ctx.beginPath();
+        ctx.arc(0, 0, d.r * 0.46, 0, Math.PI * 2);
+        ctx.fill();
+        // Speckled eggs
+        ctx.fillStyle = '#f2e8cf';
+        ctx.beginPath();
+        ctx.ellipse(-4, -1, 4.2, 5.4, -0.2, 0, Math.PI * 2);
+        ctx.ellipse(4.5, 2, 4.2, 5.4, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      this._drawMapLabel(ctx, d.label, 0, d.r * 0.78 + 14, '#eef5ee');
+      ctx.restore();
+    }
+  }
+
+  _drawMapLabel(ctx, text, x, y, color) {
+    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const padX = 7;
+    const textW = ctx.measureText(text).width;
+    ctx.fillStyle = 'rgba(10, 18, 14, 0.8)';
+    ctx.beginPath();
+    ctx.roundRect(x - textW / 2 - padX, y - 9, textW + padX * 2, 18, 9);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
   }
 }

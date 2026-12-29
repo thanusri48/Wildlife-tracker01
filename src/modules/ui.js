@@ -1,4 +1,4 @@
-import { LEVELS } from './levels.js';
+import { LEVELS, DESTINATION_META } from './levels.js';
 import { SPECIES_CATALOG } from './entities.js';
 
 export class UIManager {
@@ -33,6 +33,9 @@ export class UIManager {
       loseTitle: document.getElementById('lose-title'),
       loseSummary: document.getElementById('lose-summary'),
       loseStats: document.getElementById('lose-stats'),
+      sideBiomeTitle: document.getElementById('side-biome-title'),
+      sideBiomeDesc: document.getElementById('side-biome-desc'),
+      sideDestinations: document.getElementById('side-destinations'),
       btnTheme: document.getElementById('btn-theme'),
       btnMute: document.getElementById('btn-mute'),
     };
@@ -173,10 +176,28 @@ export class UIManager {
     });
   }
 
-  updateHud({ biomeName, tracked, targetCount, score, timeLeft, stamina, health }) {
+  updateHud({ biomeName, biomeDesc, destinations, tracked, targetCount, score, timeLeft, stamina, health }) {
     this.els.biomeLabel.textContent = biomeName;
     this.els.tracked.textContent = `${tracked} / ${targetCount}`;
     this.els.score.textContent = `${score}`;
+
+    if (this.els.sideBiomeTitle && biomeName) {
+      this.els.sideBiomeTitle.textContent = biomeName;
+    }
+    if (this.els.sideBiomeDesc && biomeDesc) {
+      this.els.sideBiomeDesc.textContent = biomeDesc;
+    }
+    if (this.els.sideDestinations && destinations && this.els.sideDestinations.dataset.level !== biomeName) {
+      this.els.sideDestinations.dataset.level = biomeName;
+      this.els.sideDestinations.innerHTML = '';
+      destinations.forEach((d) => {
+        const meta = DESTINATION_META[d.type] || { color: '#52c47a' };
+        const li = document.createElement('li');
+        li.className = 'dest-item';
+        li.innerHTML = `<span class="dest-swatch" style="background:${meta.color}"></span><span>${d.label}</span>`;
+        this.els.sideDestinations.appendChild(li);
+      });
+    }
 
     const mins = Math.floor(Math.max(0, timeLeft) / 60);
     const secs = Math.floor(Math.max(0, timeLeft) % 60);

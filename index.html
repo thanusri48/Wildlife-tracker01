@@ -52,8 +52,9 @@
       </div>
     </header>
 
-    <main class="stage-wrap">
-      <canvas id="game-canvas" width="960" height="580" aria-label="Wildlife Tracker Game Canvas"></canvas>
+    <div class="workspace-grid">
+      <main class="stage-wrap">
+        <canvas id="game-canvas" width="960" height="580" aria-label="Wildlife Tracker Game Canvas"></canvas>
 
       <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
@@ -174,7 +175,30 @@
           <button id="touch-scan" class="primary-btn" type="button">Scan</button>
         </div>
       </div>
-    </main>
+      </main>
+
+      <aside id="side-panel" class="side-panel" aria-label="Nature Reserve Guide">
+        <div class="side-section">
+          <p class="eyebrow">Reserve Map</p>
+          <h3 id="side-biome-title">Whispering Pines</h3>
+          <p id="side-biome-desc" class="side-muted">Track wildlife across the reserve.</p>
+        </div>
+
+        <div class="side-section">
+          <h4>Destinations</h4>
+          <ul id="side-destinations" class="dest-list"></ul>
+        </div>
+
+        <div class="side-section">
+          <h4>Map Legend</h4>
+          <ul class="legend-list">
+            <li><span class="legend-dot start"></span> Start Trailhead</li>
+            <li><span class="legend-dot grass"></span> Tall Grass (Cover)</li>
+            <li><span class="legend-dot hazard"></span> Hazards &amp; Boars</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
   </div>
 
   <script type="module" src="./src/main.js"></script>
