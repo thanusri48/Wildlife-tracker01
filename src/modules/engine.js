@@ -45,6 +45,8 @@ export class GameEngine {
     this.trailHintTimer = 0;
     this.pulseTime = 0;
     this.pulses = [];
+    this.dustPuffs = [];
+    this.dustSpawnTimer = 0;
     this.hazardManager = null;
 
     this.score = 0;
@@ -167,6 +169,8 @@ export class GameEngine {
     this.hazardManager = new HazardManager(this.level.hazards, hazardSpeedMult);
     this.tracks = [];
     this.pulses = [];
+    this.dustPuffs = [];
+    this.dustSpawnTimer = 0;
     this.score = 0;
     this.trackedCount = 0;
     this.timeLeft = Math.round(this.level.timeLimit * timeMult);
@@ -332,6 +336,19 @@ export class GameEngine {
     if (moving) {
       this.hasMovedInLevel = true;
       this.audio.playStep(this.player.stealth || this.player.inGrass);
+      if (this.player.sprinting) {
+        this.dustSpawnTimer -= dt;
+        if (this.dustSpawnTimer <= 0) {
+          this.dustSpawnTimer = 0.08;
+          this.dustPuffs.push({
+            x: this.player.x - Math.cos(this.player.facing) * 10 + (Math.random() - 0.5) * 6,
+            y: this.player.y - Math.sin(this.player.facing) * 10 + (Math.random() - 0.5) * 6,
+            r: 3 + Math.random() * 2.5,
+            life: 0.42,
+            maxLife: 0.42,
+          });
+        }
+      }
     }
 
     if (this.input.consumePingPressed() && this.player.pingCooldown <= 0) {
@@ -379,9 +396,16 @@ export class GameEngine {
 
     for (let i = this.pulses.length - 1; i >= 0; i--) {
       const p = this.pulses[i];
-      p.r += dt * (p.kind === 'ping' ? 320 : 220);
+      p.r += dt * (p.kind === 'ping' ? 320 : p.kind === 'printGlow' ? 95 : 220);
       p.alpha = Math.max(0, 1 - p.r / p.maxR);
       if (p.r >= p.maxR) this.pulses.splice(i, 1);
+    }
+
+    for (let i = this.dustPuffs.length - 1; i >= 0; i--) {
+      const d = this.dustPuffs[i];
+      d.life -= dt;
+      d.r += dt * 10;
+      if (d.life <= 0) this.dustPuffs.splice(i, 1);
     }
 
     this._syncHud();
@@ -624,18 +648,39 @@ export class GameEngine {
       animal.draw(ctx);
     }
 
+    // Sprint dust puffs
+    for (const d of this.dustPuffs) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, d.life / d.maxLife) * 0.48;
+      ctx.fillStyle = '#e5dcc5';
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Player
     this.player?.draw(ctx, themeConfig);
 
-    // Scan / Ping pulses
+    // Scan / Ping / Print-found glow pulses
     for (const p of this.pulses) {
       ctx.save();
       ctx.globalAlpha = p.alpha;
-      ctx.strokeStyle = p.kind === 'ping' ? themeConfig.pingColor : themeConfig.scanColor;
-      ctx.lineWidth = p.kind === 'ping' ? 2.5 : 3;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.stroke();
+      if (p.kind === 'printGlow') {
+        const grad = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.r);
+        grad.addColorStop(0, 'rgba(110, 242, 158, 0.55)');
+        grad.addColorStop(1, 'rgba(110, 242, 158, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = p.kind === 'ping' ? themeConfig.pingColor : themeConfig.scanColor;
+        ctx.lineWidth = p.kind === 'ping' ? 2.5 : 3;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -927,6 +972,7 @@ export class GameEngine {
       this.score += 25;
       this.trailHintTimer = 0;
       this.audio.playPrintFound();
+      this.pulses.push({ x: target.x, y: target.y, r: 8, maxR: 46, kind: 'printGlow', alpha: 1 });
 
       if (this.nextPrintIndex >= this.trailPrints.length) {
         // Pause timer and ask player to identify the animal and destination

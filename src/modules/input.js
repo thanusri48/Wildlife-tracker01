@@ -5,7 +5,9 @@ export class InputHandler {
     this.logicalHeight = logicalHeight;
     this.keys = new Set();
     this.justPressed = new Set();
-    this.virtualDirs = { up: false, down: false, left: false, right: false };
+    this.joystickVec = { x: 0, y: 0 };
+    this.joystickPointerId = null;
+    this.virtualSprint = false;
     this.virtualStealth = false;
     this.pointerTarget = null;
     this.onPauseToggle = null;
@@ -60,7 +62,9 @@ export class InputHandler {
     window.addEventListener('blur', () => {
       this.keys.clear();
       this.justPressed.clear();
-      this.virtualDirs = { up: false, down: false, left: false, right: false };
+      this.joystickVec = { x: 0, y: 0 };
+      this.joystickPointerId = null;
+      this.virtualSprint = false;
       this.virtualStealth = false;
     });
   }
@@ -79,20 +83,64 @@ export class InputHandler {
   }
 
   _bindTouchButtons() {
-    document.querySelectorAll('[data-dir]').forEach((btn) => {
-      const dir = btn.getAttribute('data-dir');
-      const setState = (active) => {
-        this.virtualDirs[dir] = active;
-        if (active) this.pointerTarget = null;
+    const joy = document.getElementById('touch-joystick');
+    const knob = document.getElementById('joystick-knob');
+    if (joy && knob) {
+      const maxRadius = 28;
+      const updateStick = (clientX, clientY) => {
+        const rect = joy.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxRadius) {
+          dx = (dx / dist) * maxRadius;
+          dy = (dy / dist) * maxRadius;
+        }
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        this.joystickVec = dist > 4 ? { x: dx / maxRadius, y: dy / maxRadius } : { x: 0, y: 0 };
+        this.pointerTarget = null;
       };
-      btn.addEventListener('pointerdown', (e) => {
+
+      const resetStick = () => {
+        this.joystickPointerId = null;
+        this.joystickVec = { x: 0, y: 0 };
+        knob.style.transform = 'translate(0px, 0px)';
+      };
+
+      joy.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        setState(true);
+        this.joystickPointerId = e.pointerId;
+        joy.setPointerCapture?.(e.pointerId);
+        updateStick(e.clientX, e.clientY);
       });
-      btn.addEventListener('pointerup', () => setState(false));
-      btn.addEventListener('pointerleave', () => setState(false));
-      btn.addEventListener('pointercancel', () => setState(false));
-    });
+      joy.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== this.joystickPointerId) return;
+        updateStick(e.clientX, e.clientY);
+      });
+      joy.addEventListener('pointerup', (e) => {
+        if (e.pointerId === this.joystickPointerId) resetStick();
+      });
+      joy.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === this.joystickPointerId) resetStick();
+      });
+    }
+
+    const sprintBtn = document.getElementById('touch-sprint');
+    if (sprintBtn) {
+      const setSprint = (active) => {
+        this.virtualSprint = active;
+        sprintBtn.classList.toggle('active', active);
+      };
+      sprintBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        setSprint(true);
+      });
+      sprintBtn.addEventListener('pointerup', () => setSprint(false));
+      sprintBtn.addEventListener('pointerleave', () => setSprint(false));
+      sprintBtn.addEventListener('pointercancel', () => setSprint(false));
+    }
 
     const stealthBtn = document.getElementById('touch-stealth');
     if (stealthBtn) {
@@ -110,23 +158,20 @@ export class InputHandler {
         this.justPressed.add('Space');
       });
     }
-
-    const pingBtn = document.getElementById('touch-ping');
-    if (pingBtn) {
-      pingBtn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        this.justPressed.add('KeyF');
-      });
-    }
   }
 
   getMoveVector(playerPos) {
     let dx = 0;
     let dy = 0;
-    if (this.keys.has('KeyW') || this.keys.has('ArrowUp') || this.virtualDirs.up) dy -= 1;
-    if (this.keys.has('KeyS') || this.keys.has('ArrowDown') || this.virtualDirs.down) dy += 1;
-    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft') || this.virtualDirs.left) dx -= 1;
-    if (this.keys.has('KeyD') || this.keys.has('ArrowRight') || this.virtualDirs.right) dx += 1;
+    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) dy -= 1;
+    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) dy += 1;
+    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) dx -= 1;
+    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) dx += 1;
+
+    if (dx === 0 && dy === 0 && (Math.abs(this.joystickVec.x) > 0.01 || Math.abs(this.joystickVec.y) > 0.01)) {
+      dx = this.joystickVec.x;
+      dy = this.joystickVec.y;
+    }
 
     if (dx === 0 && dy === 0 && this.pointerTarget && playerPos) {
       const pdx = this.pointerTarget.x - playerPos.x;
@@ -149,7 +194,7 @@ export class InputHandler {
   }
 
   isSprintHeld() {
-    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.virtualSprint;
   }
 
   isStealthHeld() {

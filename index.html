@@ -302,17 +302,12 @@
 
       <!-- Touch Controls for mobile/tablet -->
       <div id="touch-controls" class="touch-controls" aria-hidden="true">
-        <div class="dpad">
-          <button data-dir="up" type="button">▲</button>
-          <div class="dpad-mid">
-            <button data-dir="left" type="button">◀</button>
-            <button data-dir="down" type="button">▼</button>
-            <button data-dir="right" type="button">▶</button>
-          </div>
+        <div id="touch-joystick" class="touch-joystick" aria-label="Movement Joystick">
+          <div id="joystick-knob" class="joystick-knob"></div>
         </div>
         <div class="touch-actions">
+          <button id="touch-sprint" type="button">Sprint</button>
           <button id="touch-stealth" type="button">Stealth</button>
-          <button id="touch-ping" type="button">Ping</button>
           <button id="touch-scan" class="primary-btn" type="button">Scan</button>
         </div>
       </div>
