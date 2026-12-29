@@ -1,12 +1,20 @@
 export class AudioEngine {
   constructor(muted = false) {
-    this.muted = muted;
+    this.muted = Boolean(muted);
+    this.unlocked = false;
     this.ctx = null;
     this.lastStepAt = 0;
   }
 
+  unlock() {
+    this.unlocked = true;
+    if (!this.muted) {
+      this._ensureContext();
+    }
+  }
+
   _ensureContext() {
-    if (this.muted) return null;
+    if (this.muted || !this.unlocked) return null;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
@@ -60,15 +68,28 @@ export class AudioEngine {
     });
   }
 
-  playPing() {
-    this._tone({ freq: 520, endFreq: 880, duration: 0.18, type: 'sine', gain: 0.07 });
-    this._tone({ freq: 780, endFreq: 1120, duration: 0.14, type: 'sine', gain: 0.05, delay: 0.08 });
+  playPrintFound() {
+    this._tone({ freq: 520, endFreq: 780, duration: 0.12, type: 'sine', gain: 0.07 });
+    this._tone({ freq: 780, endFreq: 980, duration: 0.1, type: 'sine', gain: 0.05, delay: 0.06 });
   }
 
-  playScanSuccess() {
+  playPing() {
+    this.playPrintFound();
+  }
+
+  playCorrect() {
     this._tone({ freq: 523.25, duration: 0.11, type: 'triangle', gain: 0.09 });
     this._tone({ freq: 659.25, duration: 0.11, type: 'triangle', gain: 0.09, delay: 0.09 });
     this._tone({ freq: 783.99, duration: 0.18, type: 'triangle', gain: 0.1, delay: 0.18 });
+  }
+
+  playWrongAnswer() {
+    this._tone({ freq: 240, endFreq: 170, duration: 0.16, type: 'sawtooth', gain: 0.06 });
+    this._tone({ freq: 185, endFreq: 120, duration: 0.22, type: 'sawtooth', gain: 0.06, delay: 0.14 });
+  }
+
+  playScanSuccess() {
+    this.playCorrect();
   }
 
   playAlert() {

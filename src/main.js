@@ -22,6 +22,14 @@ function bootstrap() {
     save,
   });
 
+  const unlockAudio = () => {
+    audio.unlock();
+    window.removeEventListener('pointerdown', unlockAudio);
+    window.removeEventListener('keydown', unlockAudio);
+  };
+  window.addEventListener('pointerdown', unlockAudio, { passive: true });
+  window.addEventListener('keydown', unlockAudio);
+
   ui.bindEngine(engine);
   ui.refreshMenu();
   engine.startLoop();

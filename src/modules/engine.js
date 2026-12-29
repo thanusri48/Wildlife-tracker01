@@ -926,17 +926,17 @@ export class GameEngine {
       this.nextPrintIndex += 1;
       this.score += 25;
       this.trailHintTimer = 0;
-      this.audio.playPing();
+      this.audio.playPrintFound();
 
       if (this.nextPrintIndex >= this.trailPrints.length) {
         // Pause timer and ask player to identify the animal and destination
         this.state = 'identifying';
         this.accumulator = 0;
-        this.audio.playScanSuccess();
         this.ui.showIdentificationPrompt({
           animalIds: ['fox', 'deer', 'bear'],
           destinations: this.level.destinations || [],
         });
+        this._syncHud();
       } else {
         this.ui.showToast(`Print ${this.nextPrintIndex} / ${this.trailPrints.length} tracked`);
       }
@@ -979,7 +979,7 @@ export class GameEngine {
     if (animalOk && destOk) {
       this.score += 250;
       this.save.discoverSpecies(animalId);
-      this.audio.playScanSuccess();
+      this.audio.playCorrect();
 
       if (this.trailIndex + 1 < this.totalTrails) {
         this.trailIndex += 1;
@@ -1001,7 +1001,7 @@ export class GameEngine {
 
     // Wrong answer costs 1 heart and explains which clue to check
     this.player.hearts = Math.max(0, this.player.hearts - 1);
-    this.audio.playHazard();
+    this.audio.playWrongAnswer();
     this._syncHud();
 
     if (this.player.hearts <= 0) {
