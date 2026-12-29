@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wildlife Tracker</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">WT</span>
+        <div>
+          <h1>Wildlife Tracker</h1>
+          <p id="biome-label" class="subtitle">Whispering Pines</p>
+        </div>
+      </div>
+
+      <div class="hud-stats" aria-live="polite">
+        <div class="stat-pill">
+          <span class="stat-label">Tracked</span>
+          <strong id="hud-tracked">0 / 0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Score</span>
+          <strong id="hud-score">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Time</span>
+          <strong id="hud-time">00:00</strong>
+        </div>
+        <div class="stat-pill bar-pill">
+          <span class="stat-label">Stamina</span>
+          <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div id="hud-stamina" class="meter-fill stamina"></div>
+          </div>
+        </div>
+        <div class="stat-pill bar-pill">
+          <span class="stat-label">Health</span>
+          <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div id="hud-health" class="meter-fill health"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-theme" class="icon-btn" type="button" title="Switch Visual Theme">Theme</button>
+        <button id="btn-journal" class="icon-btn" type="button" title="Field Journal (J)">Journal</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)">Sound: On</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (Esc)">Pause</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="game-canvas" width="960" height="580" aria-label="Wildlife Tracker Game Canvas"></canvas>
+
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+      <!-- Title / Level Select Overlay -->
+      <section id="overlay-menu" class="overlay visible" aria-modal="true" role="dialog">
+        <div class="panel menu-panel">
+          <p class="eyebrow">2D Field Expedition</p>
+          <h2>Wildlife Tracker</h2>
+          <p class="lead">
+            Follow fresh tracks, stay quiet in tall grass, avoid hazards, and document elusive wildlife with your field scanner.
+          </p>
+
+          <div class="controls-grid">
+            <div><kbd>W A S D</kbd> / <kbd>Arrows</kbd> Move</div>
+            <div><kbd>Shift</kbd> Crouch (Stealth)</div>
+            <div><kbd>Space</kbd> / <kbd>E</kbd> Scan Wildlife</div>
+            <div><kbd>F</kbd> Ping Tracks</div>
+          </div>
+
+          <div class="level-select">
+            <h3>Select Expedition</h3>
+            <div id="level-cards" class="level-cards"></div>
+          </div>
+
+          <div class="panel-actions">
+            <button id="btn-start" class="primary-btn" type="button">Start Expedition</button>
+            <button id="btn-reset-save" class="ghost-btn" type="button">Reset Progress</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="overlay-pause" class="overlay" aria-modal="true" role="dialog">
+        <div class="panel compact-panel">
+          <h2>Expedition Paused</h2>
+          <p class="lead">Take a breather and check your gear.</p>
+          <div class="panel-actions">
+            <button id="btn-resume" class="primary-btn" type="button">Resume</button>
+            <button id="btn-restart-level" class="secondary-btn" type="button">Restart Level</button>
+            <button id="btn-quit-menu" class="ghost-btn" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Complete / Game Over Overlay -->
+      <section id="overlay-result" class="overlay" aria-modal="true" role="dialog">
+        <div class="panel compact-panel">
+          <p id="result-eyebrow" class="eyebrow">Expedition Complete</p>
+          <h2 id="result-title">Area Surveyed!</h2>
+          <p id="result-summary" class="lead"></p>
+          <div id="result-stats" class="result-stats"></div>
+          <div class="panel-actions">
+            <button id="btn-next-level" class="primary-btn" type="button">Next Expedition</button>
+            <button id="btn-retry-level" class="secondary-btn" type="button">Play Again</button>
+            <button id="btn-result-menu" class="ghost-btn" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Field Journal Overlay -->
+      <section id="overlay-journal" class="overlay" aria-modal="true" role="dialog">
+        <div class="panel journal-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Field Notes</p>
+              <h2>Wildlife Journal</h2>
+            </div>
+            <button id="btn-close-journal" class="icon-btn" type="button">Close</button>
+          </div>
+          <div id="journal-list" class="journal-grid"></div>
+        </div>
+      </section>
+
+      <!-- Touch Controls for mobile/tablet -->
+      <div id="touch-controls" class="touch-controls" aria-hidden="true">
+        <div class="dpad">
+          <button data-dir="up" type="button">▲</button>
+          <div class="dpad-mid">
+            <button data-dir="left" type="button">◀</button>
+            <button data-dir="down" type="button">▼</button>
+            <button data-dir="right" type="button">▶</button>
+          </div>
+        </div>
+        <div class="touch-actions">
+          <button id="touch-stealth" type="button">Stealth</button>
+          <button id="touch-ping" type="button">Ping</button>
+          <button id="touch-scan" class="primary-btn" type="button">Scan</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
