@@ -73,6 +73,13 @@ export class ThemeManager {
     return THEME_MODES[this.mode];
   }
 
+  setMode(mode) {
+    if (THEME_MODES[mode]) {
+      this.mode = mode;
+    }
+    return this.mode;
+  }
+
   cycleMode() {
     const idx = MODE_ORDER.indexOf(this.mode);
     this.mode = MODE_ORDER[(idx + 1) % MODE_ORDER.length];

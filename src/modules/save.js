@@ -7,6 +7,7 @@ const DEFAULT_SAVE = {
   settings: {
     muted: false,
     themeMode: 'natural',
+    difficulty: 'normal',
   },
 };
 
@@ -30,6 +31,7 @@ export class SaveManager {
         settings: {
           muted: Boolean(parsed.settings?.muted),
           themeMode: parsed.settings?.themeMode || 'natural',
+          difficulty: parsed.settings?.difficulty || 'normal',
         },
       };
     } catch {

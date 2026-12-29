@@ -10,6 +10,7 @@ export class UIManager {
     this.selectedLevelIndex = 0;
 
     this.els = {
+      appShell: document.getElementById('app'),
       biomeLabel: document.getElementById('biome-label'),
       level: document.getElementById('hud-level'),
       trail: document.getElementById('hud-trail'),
@@ -29,9 +30,13 @@ export class UIManager {
       identifyOverlay: document.getElementById('overlay-identify'),
       levelsOverlay: document.getElementById('overlay-levels'),
       settingsOverlay: document.getElementById('overlay-settings'),
+      highscoresOverlay: document.getElementById('overlay-highscores'),
+      helpOverlay: document.getElementById('overlay-help'),
       journalOverlay: document.getElementById('overlay-journal'),
-      levelCards: document.getElementById('level-cards'),
       modalLevelCards: document.getElementById('modal-level-cards'),
+      highscoreList: document.getElementById('highscore-list'),
+      difficultyPills: document.getElementById('difficulty-pills'),
+      homeThemePills: document.getElementById('home-theme-pills'),
       journalList: document.getElementById('journal-list'),
       lcTitle: document.getElementById('lc-title'),
       lcSummary: document.getElementById('lc-summary'),
@@ -68,14 +73,54 @@ export class UIManager {
   _bindButtons() {
     // Home
     document.getElementById('btn-start').addEventListener('click', () => {
-      this.engine?.startLevel(this.selectedLevelIndex);
+      const startIdx = Math.min(this.selectedLevelIndex, this.save.getUnlockedLevel());
+      this.engine?.startLevel(startIdx);
+    });
+
+    document.getElementById('btn-choose-level').addEventListener('click', () => {
+      this.toggleLevelsModal();
+    });
+
+    document.getElementById('btn-high-scores').addEventListener('click', () => {
+      this.openHighScores();
+    });
+
+    document.getElementById('btn-close-highscores').addEventListener('click', () => {
+      this.els.highscoresOverlay.classList.remove('visible');
+    });
+
+    document.getElementById('btn-help').addEventListener('click', () => {
+      this.els.helpOverlay.classList.add('visible');
+    });
+
+    document.getElementById('btn-close-help').addEventListener('click', () => {
+      this.els.helpOverlay.classList.remove('visible');
     });
 
     document.getElementById('btn-reset-save').addEventListener('click', () => {
       this.save.reset();
       this.selectedLevelIndex = 0;
       this.refreshMenu();
+      this.renderHighScores();
       this.showToast('Progress reset');
+    });
+
+    this.els.difficultyPills?.querySelectorAll('[data-difficulty]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const diff = btn.getAttribute('data-difficulty');
+        this.save.updateSettings({ difficulty: diff });
+        this.refreshMenu();
+      });
+    });
+
+    this.els.homeThemePills?.querySelectorAll('[data-theme]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-theme');
+        this.themes.setMode(mode);
+        this.save.updateSettings({ themeMode: mode });
+        this._syncTopButtons();
+        this.refreshMenu();
+      });
     });
 
     // Top bar & Pause
@@ -215,7 +260,31 @@ export class UIManager {
   closeAuxOverlays() {
     this.els.levelsOverlay?.classList.remove('visible');
     this.els.settingsOverlay?.classList.remove('visible');
+    this.els.highscoresOverlay?.classList.remove('visible');
+    this.els.helpOverlay?.classList.remove('visible');
     this.els.journalOverlay?.classList.remove('visible');
+  }
+
+  openHighScores() {
+    this.renderHighScores();
+    this.els.highscoresOverlay.classList.add('visible');
+  }
+
+  renderHighScores() {
+    if (!this.els.highscoreList) return;
+    const unlocked = this.save.getUnlockedLevel();
+    this.els.highscoreList.innerHTML = '';
+    LEVELS.forEach((lvl, idx) => {
+      const best = this.save.getBestScore(lvl.id);
+      const locked = idx > unlocked;
+      const row = document.createElement('div');
+      row.className = 'highscore-row';
+      row.innerHTML = `
+        <span>${idx + 1}. ${lvl.name}</span>
+        <strong>${locked ? 'Locked' : best}</strong>
+      `;
+      this.els.highscoreList.appendChild(row);
+    });
   }
 
   toggleLevelsModal() {
@@ -320,9 +389,20 @@ export class UIManager {
       this.selectedLevelIndex = unlocked;
     }
 
-    this._renderLevelCards(this.els.levelCards, (idx) => {
+    const diff = this.save.getSettings().difficulty || 'normal';
+    this.els.difficultyPills?.querySelectorAll('[data-difficulty]').forEach((btn) => {
+      btn.classList.toggle('selected', btn.getAttribute('data-difficulty') === diff);
+    });
+
+    const themeMode = this.themes.getMode();
+    this.els.homeThemePills?.querySelectorAll('[data-theme]').forEach((btn) => {
+      btn.classList.toggle('selected', btn.getAttribute('data-theme') === themeMode);
+    });
+
+    this._renderLevelCards(this.els.modalLevelCards, (idx) => {
       this.selectedLevelIndex = idx;
-      this.refreshMenu();
+      this.closeLevelsModal();
+      this.engine?.startLevel(idx);
     });
   }
 
@@ -411,7 +491,9 @@ export class UIManager {
   }
 
   showStateOverlay(state) {
-    this.els.homeOverlay.classList.toggle('visible', state === 'home');
+    const isHome = state === 'home';
+    this.els.appShell?.classList.toggle('is-home', isHome);
+    this.els.homeOverlay.classList.toggle('visible', isHome);
     this.els.pauseOverlay.classList.toggle('visible', state === 'paused');
     this.els.levelCompleteOverlay.classList.toggle('visible', state === 'levelComplete');
     this.els.winOverlay.classList.toggle('visible', state === 'win');
@@ -420,6 +502,11 @@ export class UIManager {
     this.els.journalOverlay.classList.toggle('visible', state === 'journal');
     if (state !== 'levels') this.els.levelsOverlay?.classList.remove('visible');
     if (state !== 'settings') this.els.settingsOverlay?.classList.remove('visible');
+    if (!isHome) {
+      this.els.highscoresOverlay?.classList.remove('visible');
+      this.els.helpOverlay?.classList.remove('visible');
+    }
+    this.engine?.resizeCanvas();
   }
 
   showIdentificationPrompt({ animalIds, destinations }) {

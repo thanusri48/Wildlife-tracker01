@@ -159,12 +159,19 @@ export class GameEngine {
     this.levelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
     this.level = LEVELS[this.levelIndex];
     this.player = new Player(this.level.playerSpawn.x, this.level.playerSpawn.y);
+
+    const diff = this.save.getSettings().difficulty || 'normal';
+    const timeMult = diff === 'easy' ? 1.3 : diff === 'hard' ? 0.75 : 1.0;
+    const maxHearts = diff === 'easy' ? 4 : diff === 'hard' ? 2 : 3;
+    this.player.maxHearts = maxHearts;
+    this.player.hearts = maxHearts;
+
     this.hazardManager = new HazardManager(this.level.hazards);
     this.tracks = [];
     this.pulses = [];
     this.score = 0;
     this.trackedCount = 0;
-    this.timeLeft = this.level.timeLimit;
+    this.timeLeft = Math.round(this.level.timeLimit * timeMult);
     this.hasMovedInLevel = false;
     this.pausedByJournal = false;
     this.accumulator = 0;

@@ -80,29 +80,46 @@
 
       <!-- Home Overlay -->
       <section id="overlay-home" class="overlay visible" aria-modal="true" role="dialog">
-        <div class="panel menu-panel">
+        <div class="panel menu-panel home-card">
           <p class="eyebrow">2D Field Expedition</p>
           <h2>Wildlife Tracker</h2>
           <p class="lead">
-            Follow fresh tracks, stay quiet in tall grass, avoid hazards, and document elusive wildlife with your field scanner.
+            Follow animal footprints in sequence, avoid reserve hazards, and identify each creature and its destination.
           </p>
+
+          <div class="home-options">
+            <div class="home-option-group">
+              <span class="option-label">Difficulty</span>
+              <div id="difficulty-pills" class="pill-group" role="group" aria-label="Difficulty">
+                <button type="button" class="pill-btn" data-difficulty="easy">Easy</button>
+                <button type="button" class="pill-btn selected" data-difficulty="normal">Normal</button>
+                <button type="button" class="pill-btn" data-difficulty="hard">Hard</button>
+              </div>
+            </div>
+
+            <div class="home-option-group">
+              <span class="option-label">Theme</span>
+              <div id="home-theme-pills" class="pill-group" role="group" aria-label="Theme">
+                <button type="button" class="pill-btn selected" data-theme="natural">Natural</button>
+                <button type="button" class="pill-btn" data-theme="dusk">Dusk</button>
+                <button type="button" class="pill-btn" data-theme="nightvision">Night Vision</button>
+              </div>
+            </div>
+          </div>
 
           <div class="controls-grid">
             <div><kbd>W A S D</kbd> / <kbd>Arrows</kbd> Move</div>
             <div><kbd>Shift</kbd> Sprint</div>
             <div><kbd>C</kbd> Crouch (Stealth)</div>
-            <div><kbd>Space</kbd> / <kbd>E</kbd> Scan Wildlife</div>
-            <div><kbd>F</kbd> Ping Tracks</div>
+            <div><kbd>G</kbd> Field Guide</div>
+            <div><kbd>P</kbd> / <kbd>Esc</kbd> Pause</div>
           </div>
 
-          <div class="level-select">
-            <h3>Select Expedition</h3>
-            <div id="level-cards" class="level-cards"></div>
-          </div>
-
-          <div class="panel-actions">
+          <div class="panel-actions home-actions">
             <button id="btn-start" class="primary-btn" type="button">Start Expedition</button>
-            <button id="btn-reset-save" class="ghost-btn" type="button">Reset Progress</button>
+            <button id="btn-choose-level" class="secondary-btn" type="button">Choose Level</button>
+            <button id="btn-high-scores" class="secondary-btn" type="button">High Scores</button>
+            <button id="btn-help" class="ghost-btn" type="button">Help</button>
           </div>
         </div>
       </section>
@@ -228,6 +245,42 @@
               <button id="btn-journal" class="secondary-btn" type="button">Open Journal (J)</button>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- High Scores Overlay -->
+      <section id="overlay-highscores" class="overlay" aria-modal="true" role="dialog">
+        <div class="panel compact-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Records</p>
+              <h2>High Scores</h2>
+            </div>
+            <button id="btn-close-highscores" class="icon-btn" type="button">Close</button>
+          </div>
+          <div id="highscore-list" class="highscore-list"></div>
+          <div class="panel-actions" style="margin-top: 14px;">
+            <button id="btn-reset-save" class="ghost-btn" type="button">Reset Progress</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Help Overlay -->
+      <section id="overlay-help" class="overlay" aria-modal="true" role="dialog">
+        <div class="panel compact-panel" style="text-align: left;">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">How To Play</p>
+              <h2>Field Manual</h2>
+            </div>
+            <button id="btn-close-help" class="icon-btn" type="button">Close</button>
+          </div>
+          <ul class="help-list">
+            <li><strong>Follow Prints in Order:</strong> Start at the glowing <em>START</em> ring and walk onto each print sequentially.</li>
+            <li><strong>Identify the Trail:</strong> At the end of a trail, match the footprint shape and travel direction using the <strong>Field Guide (G)</strong>.</li>
+            <li><strong>Avoid Hazards:</strong> Skirt around mud patches and watch for patrolling snakes.</li>
+            <li><strong>Unlock Levels:</strong> Complete each expedition to unlock the next reserve (1 through 5).</li>
+          </ul>
         </div>
       </section>
 
