@@ -12,6 +12,7 @@ export class UIManager {
     this.els = {
       biomeLabel: document.getElementById('biome-label'),
       tracked: document.getElementById('hud-tracked'),
+      trail: document.getElementById('hud-trail'),
       score: document.getElementById('hud-score'),
       time: document.getElementById('hud-time'),
       stamina: document.getElementById('hud-stamina'),
@@ -176,9 +177,12 @@ export class UIManager {
     });
   }
 
-  updateHud({ biomeName, biomeDesc, destinations, tracked, targetCount, score, timeLeft, stamina, health }) {
+  updateHud({ biomeName, biomeDesc, destinations, tracked, targetCount, trailDone, trailTotal, score, timeLeft, stamina, health }) {
     this.els.biomeLabel.textContent = biomeName;
     this.els.tracked.textContent = `${tracked} / ${targetCount}`;
+    if (this.els.trail) {
+      this.els.trail.textContent = `${trailDone ?? 0} / ${trailTotal ?? 0}`;
+    }
     this.els.score.textContent = `${score}`;
 
     if (this.els.sideBiomeTitle && biomeName) {

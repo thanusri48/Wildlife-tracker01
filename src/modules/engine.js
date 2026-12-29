@@ -30,6 +30,11 @@ export class GameEngine {
     this.player = null;
     this.wildlife = [];
     this.tracks = [];
+    this.trailPrints = [];
+    this.nextPrintIndex = 0;
+    this.earlyPrintCooldown = 0;
+    this.trailHintTimer = 0;
+    this.pulseTime = 0;
     this.pulses = [];
     this.hazardManager = null;
 
@@ -154,6 +159,10 @@ export class GameEngine {
     this.input.clearFrame();
 
     this.wildlife = this._spawnWildlife(this.level);
+    this.trailPrints = this._buildSequentialTrail(this.level);
+    this.nextPrintIndex = 0;
+    this.earlyPrintCooldown = 0;
+    this.trailHintTimer = 0;
     this.state = 'playing';
     this.ui.showStateOverlay('playing');
     this.ui.showToast(`${this.level.name}: Scan ${this.level.targetCount} wildlife!`);
@@ -249,6 +258,9 @@ export class GameEngine {
 
     const bounds = { width: this.logicalWidth, height: this.logicalHeight };
     this.timeLeft = Math.max(0, this.timeLeft - dt);
+    this.pulseTime += dt;
+    this.earlyPrintCooldown = Math.max(0, this.earlyPrintCooldown - dt);
+    this.trailHintTimer = Math.max(0, this.trailHintTimer - dt);
 
     // Tall grass stealth check
     this.player.inGrass = this.level.grassPatches.some(
@@ -301,6 +313,9 @@ export class GameEngine {
         this.ui.showToast(ev.label, true);
       }
     }
+
+    // Sequential tracking check
+    this._updateSequentialTrail();
 
     // Fade tracks & pulses
     for (let i = this.tracks.length - 1; i >= 0; i--) {
@@ -405,6 +420,8 @@ export class GameEngine {
       destinations: this.level.destinations || [],
       tracked: this.trackedCount,
       targetCount: this.level.targetCount,
+      trailDone: this.nextPrintIndex,
+      trailTotal: this.trailPrints.length,
       score: this.score,
       timeLeft: this.timeLeft,
       stamina: this.player ? this.player.stamina : 100,
@@ -457,7 +474,8 @@ export class GameEngine {
     this._drawStartPoint(ctx, this.level.playerSpawn);
     this._drawDestinations(ctx, this.level.destinations || []);
 
-    // Tracks
+    // Sequential trail & dynamic tracks
+    this._drawSequentialTrail(ctx, palette);
     for (const t of this.tracks) {
       drawFootprint(ctx, t, palette);
     }
@@ -697,5 +715,157 @@ export class GameEngine {
     ctx.fill();
     ctx.fillStyle = color;
     ctx.fillText(text, x, y);
+  }
+
+  _buildSequentialTrail(level) {
+    const dest = (level.destinations && level.destinations[0]) || { x: 460, y: 200 };
+    const spawn = level.playerSpawn;
+    const dx = dest.x - spawn.x;
+    const dy = dest.y - spawn.y;
+    const totalDist = Math.max(1, Math.hypot(dx, dy));
+    const ux = dx / totalDist;
+    const uy = dy / totalDist;
+    const angle = Math.atan2(dy, dx);
+
+    const printTypes = ['fox', 'deer', 'bear'];
+    const printType = printTypes[this.levelIndex % printTypes.length];
+    const count = 6;
+    const startOffset = 64;
+    const endOffset = Math.max(startOffset + 120, totalDist - 55);
+    const step = (endOffset - startOffset) / (count - 1);
+
+    const prints = [];
+    for (let i = 0; i < count; i++) {
+      const dist = startOffset + step * i;
+      const sway = Math.sin(i * 1.1) * 14;
+      let px = spawn.x + ux * dist - uy * sway;
+      let py = spawn.y + uy * dist + ux * sway;
+
+      // Nudge clear of any obstacle so every print is walkable
+      for (const obs of level.obstacles || []) {
+        const odx = px - obs.x;
+        const ody = py - obs.y;
+        const odist = Math.hypot(odx, ody);
+        const minDist = obs.r + 20;
+        if (odist < minDist && odist > 0.001) {
+          px = obs.x + (odx / odist) * minDist;
+          py = obs.y + (ody / odist) * minDist;
+        }
+      }
+
+      prints.push({
+        index: i,
+        x: Math.max(40, Math.min(this.logicalWidth - 40, px)),
+        y: Math.max(40, Math.min(this.logicalHeight - 40, py)),
+        angle,
+        printType,
+        collected: false,
+      });
+    }
+    return prints;
+  }
+
+  _updateSequentialTrail() {
+    if (!this.trailPrints.length || this.nextPrintIndex >= this.trailPrints.length) return;
+
+    const triggerDist = this.player.r + 15;
+    const target = this.trailPrints[this.nextPrintIndex];
+    const distToNext = Math.hypot(this.player.x - target.x, this.player.y - target.y);
+
+    if (distToNext <= triggerDist) {
+      target.collected = true;
+      this.nextPrintIndex += 1;
+      this.score += 25;
+      this.trailHintTimer = 0;
+      this.audio.playPing();
+
+      if (this.nextPrintIndex >= this.trailPrints.length) {
+        this.score += 100;
+        this.audio.playScanSuccess();
+        this.ui.showToast('Trail complete! (+100)');
+      } else {
+        this.ui.showToast(`Print ${this.nextPrintIndex} / ${this.trailPrints.length} tracked`);
+      }
+      return;
+    }
+
+    // Walking onto a later print early does nothing and points back to the correct one
+    for (let i = this.nextPrintIndex + 1; i < this.trailPrints.length; i++) {
+      const later = this.trailPrints[i];
+      if (later.collected) continue;
+      const distToLater = Math.hypot(this.player.x - later.x, this.player.y - later.y);
+      if (distToLater <= triggerDist) {
+        this.trailHintTimer = 1.6;
+        if (this.earlyPrintCooldown <= 0) {
+          this.earlyPrintCooldown = 1.8;
+          this.ui.showToast(`Follow print #${this.nextPrintIndex + 1} first!`, true);
+        }
+        break;
+      }
+    }
+  }
+
+  _drawSequentialTrail(ctx, palette) {
+    if (!this.trailPrints.length) return;
+
+    const pulse = 0.5 + 0.5 * Math.sin(this.pulseTime * 5);
+
+    // Subtle connecting dashed guide between consecutive prints
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath();
+    this.trailPrints.forEach((p, idx) => {
+      if (idx === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    for (const p of this.trailPrints) {
+      // Highlight ring for first print (START) or next expected print
+      if (!p.collected && p.index === this.nextPrintIndex) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        const isFirst = p.index === 0;
+        const ringR = (isFirst ? 20 : 17) + pulse * 4;
+        ctx.shadowColor = isFirst ? '#ffd166' : '#6ef29e';
+        ctx.shadowBlur = 12 + pulse * 8;
+        ctx.strokeStyle = isFirst ? '#ffd166' : '#6ef29e';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        this._drawMapLabel(
+          ctx,
+          isFirst ? 'START' : `#${p.index + 1}`,
+          0,
+          -ringR - 11,
+          isFirst ? '#ffd166' : '#6ef29e'
+        );
+        ctx.restore();
+      }
+
+      drawFootprint(ctx, p, palette);
+    }
+
+    // If player stepped on a later print early, point back toward the correct print
+    if (this.trailHintTimer > 0 && this.nextPrintIndex < this.trailPrints.length && this.player) {
+      const target = this.trailPrints[this.nextPrintIndex];
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(this.player.x, this.player.y);
+      ctx.lineTo(target.x, target.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
   }
 }
